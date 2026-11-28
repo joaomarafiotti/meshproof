@@ -1,6 +1,6 @@
 // D1: sends one real `register_offer` transaction and prints its evidence.
 //
-//   node scripts/d1-register-offer.ts [offer-id]
+//   node scripts/d1-register-offer.ts [offer-id] [price-in-base-units]
 //
 // Network: Devnet only. The script checks the cluster's genesis hash before
 // signing anything. The wallet is read from ANCHOR_WALLET or the project's
@@ -23,7 +23,11 @@ const offerId = process.argv[2] ?? 'd1-smoke-1';
 const FIXTURE = 'bracket-original.stl';
 // Placeholder used only for this proof. The real terms text ships with the app.
 const PLACEHOLDER_TERMS = 'MeshProof D1 smoke test. Placeholder terms, not a licence.';
-const PRICE_BASE_UNITS = 5_000_000; // 5 USDC (6 decimals), test value
+// Test value in USDC base units (6 decimals). Default: 5 USDC.
+const PRICE_BASE_UNITS = Number(process.argv[3] ?? 5_000_000);
+if (!Number.isSafeInteger(PRICE_BASE_UNITS) || PRICE_BASE_UNITS <= 0) {
+  throw new Error('price must be a positive integer in base units');
+}
 
 const connection = new Connection(RPC_URL, 'confirmed');
 const genesis = await connection.getGenesisHash();

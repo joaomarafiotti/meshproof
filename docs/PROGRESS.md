@@ -4,18 +4,116 @@ Registro vivo do estado do projeto. Só entram aqui resultados **observados**
 (comando/ação, data e resultado). Especificação: [SPECIFICATION.md](SPECIFICATION.md).
 
 - **Prazo:** 29/11/2026 04h00 BRT (07h00 UTC) · meta interna 03h00 BRT
-- **Modalidade de release:** indefinida (A, B ou Verify — depende da prova Pollar)
+- **Modalidade de release:** caminho A provado; decisão final na revisão com o João
 - **Program ID (Devnet, implantado):** `H8A2WFQTKEtX3oEd8FzctaVzAH9kSUDVfpHBy5cf2uhW`
 - **URL pública:** —
 - **Repositório público:** —
 
-## Estado atual (28/11/2026, 17h56 BRT)
+## Estado atual (28/11/2026, 19h36 BRT)
 
 | Prova | Estado | Resumo |
 |---|---|---|
 | D1 — Rust/Devnet | **PASS** | Programa implantado na Devnet, `register_offer` finalizada, conta lida por dois clientes independentes |
 | G1 — impressão geométrica | **PASS** (em Node; falta repetir no navegador/URL pública) | 32 testes; original, variantes e controle quase igual com hashes reais abaixo |
-| Pollar / compra | Pendente — não iniciada (aguarda revisão do João) | — |
+| Pollar / compra | **PASS** (caminho A) | `sendPayment` do SDK 0.12.0 financiou o pedido e o programa ativou a licença; ver seção Pollar |
+
+## Pollar — PASS no caminho A (28/11/2026, 19h34 BRT)
+
+**Pollar end-to-end licensing flow: PASS** — declarado oficialmente pelo João em 28/11/2026 após observar na página A1, A2 e A3 com `status: success`, saldo de 19 USDC, depósito em 0 USDC e licença `ACTIVE (origin: paid, paid 1 USDC)`. As três assinaturas foram reconferidas por `getSignatureStatuses` (todas `finalized`, sem erro). Caminho B e rampa da Pollar ficam fora do escopo: o caminho preferido funcionou.
+
+Uma operação real do SDK (`sendPayment`) participou do fluxo que terminou numa
+licença ativa na Devnet. A chave publicável fica só em `app/.env.local`
+(ignorado pelo Git) e não aparece neste arquivo.
+
+### Ambiente
+
+- SDK: `@pollar/core`, `@pollar/react` e `@pollar/solana-wallet-standard-adapter` **0.12.0** (API v3).
+- App `MeshProof` em Test mode: `getAppConfig()` devolve `network: "testnet"`,
+  `chains: ["SOLANA"]`, `walletProvisioning: "AT_LOGIN"`,
+  `walletCustodyMode: "INTERNAL"`, `signConfirmation: "PROMPT"`.
+- Cobrança por créditos: taxas pagas pelas carteiras da própria Pollar. Não
+  existe sponsor wallet do app para criar ou abastecer.
+- Origem `http://localhost:5173`. Página temporária de validação:
+  `app/src/pollar-check/PollarCheck.tsx`.
+- Rede: Solana Devnet, genesis `EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG`.
+
+### Fluxo validado
+
+| Passo | Quem fez | Evidência (Devnet, finalizada, sem erro) |
+|---|---|---|
+| Login | Sign In With Solana pela Phantom, via `@pollar/solana-wallet-standard-adapter` | Sessão `verified`, carteira `external`, endereço `AnSsFEfQJqCMZAbLyJYPnQ2NW84EgXz4FesaWLgVep5i` |
+| USDC de teste | Faucet da Circle (não é rampa da Pollar) | 20 USDC na conta `APqY71R4v74dataYE5Mdf6G8c4bjWp7P2Qx9UJHg1u3r` |
+| A1 `open_order` | Titular assina via `signSolanaTransaction` do SDK; envio por RPC | [`t5UtfxXw…3Pbie`](https://explorer.solana.com/tx/t5UtfxXwtPGQYXcWPaataEs6iwHVFEsEAh3yiJzBB57YdZ2VYgy4VTDwFcP1KkGuz4TpbfGfcEUq4pu33P3Pbie?cluster=devnet), slot 527378354 |
+| **A2 pagamento** | **`sendPayment({ chain: 'SOLANA', destination, amount: '1000000', mint })` do SDK: a Pollar monta, a Phantom assina, a Pollar envia** | [`2YhtHsAJ…X6vj9v`](https://explorer.solana.com/tx/2YhtHsAJ4HM5rURr8ogW7bc2rB4Y2HTxUfRKGLfW4qG7RVq61U8uCpRVGg8S1zUmvQwBmA7MZbN7YtrgRYX6vj9v?cluster=devnet), slot 527378619 |
+| A3 `settle` | Titular assina via `signSolanaTransaction`; envio por RPC | [`44YAb94a…2ixUy`](https://explorer.solana.com/tx/44YAb94a2dBxE7dGGBkgSG75uS3Em43wP1jc1x7PM57QnHrfmXXxJSZV9ng7yLJsRzhkLi42dno8mnucdrK2ixUy?cluster=devnet), slot 527378795 |
+
+Assinaturas completas:
+
+- A1: `t5UtfxXwtPGQYXcWPaataEs6iwHVFEsEAh3yiJzBB57YdZ2VYgy4VTDwFcP1KkGuz4TpbfGfcEUq4pu33P3Pbie`
+- A2: `2YhtHsAJ4HM5rURr8ogW7bc2rB4Y2HTxUfRKGLfW4qG7RVq61U8uCpRVGg8S1zUmvQwBmA7MZbN7YtrgRYX6vj9v`
+- A3: `44YAb94a2dBxE7dGGBkgSG75uS3Em43wP1jc1x7PM57QnHrfmXXxJSZV9ng7yLJsRzhkLi42dno8mnucdrK2ixUy`
+
+### Confirmação de que A2 usou o SDK da Pollar
+
+- A página chamou `sendPayment` de `@pollar/react` 0.12.0 e recebeu `{ status: 'success', hash }` com a assinatura A2. O código está em `app/src/pollar-check/PollarCheck.tsx`.
+- A transação não foi montada nem enviada por nós: é versão 0, tem as instruções que a Pollar gera (`createIdempotent` + `transferChecked`) e o pagador da taxa é uma carteira da Pollar.
+- As transações A1 e A3, que nós montamos, são `legacy` e têm o titular como pagador da taxa. A diferença é visível on-chain.
+
+### O que a transação A2 mostra (lida por `getTransaction`, `finalized`)
+
+- Destino informado ao SDK: o endereço do pedido
+  `vSKLuC8VNZABpqhaDgfpDdHyWxSHbzcetfHd3D5txw6`, que é uma PDA do programa
+  (fora da curva). **A Pollar aceitou um destino pertencente a um programa.**
+- Instruções: `createIdempotent` do Associated Token e `transferChecked` do SPL
+  Token clássico, mint `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU`, valor 1 USDC.
+- Crédito na conta exata do pedido `JAa2pVTqDEvqsEGnMB1WyLwnnqrGAvEiF7GFtHdcLQwu`
+  (dona: a PDA da licença): 0 → 1 USDC. Débito na conta do titular: 20 → 19 USDC.
+- Pagador da taxa: `3Ge1hbRke3qr6zo5JhZALwGRUR1mVDUr185QavaFAHmF`, carteira da
+  Pollar, não nossa nem do titular. Signatários: essa carteira e o titular.
+  O SOL do titular não mudou em A2.
+
+### Estado final (lido por JSON-RPC puro, `finalized`)
+
+| Item | Valor |
+|---|---|
+| Oferta | `pollar-proof-1`, 1 USDC, conta `EjfFkyaXqX8DKtj5miHpJn15EygbZekz9UocGC1VgY2Z` (termos provisórios de teste) |
+| Licença do titular | `vSKLuC8VNZABpqhaDgfpDdHyWxSHbzcetfHd3D5txw6`: **Active**, origem **Paid**, `paid_amount` 1.000.000, ativada no slot 527378795 |
+| Conta de USDC do emissor `6wiGk1R5eaWM938MUBfiy9o1cm3H5fwVnasJVz963pSv` | 1 USDC |
+| Depósito do pedido | 0 USDC |
+| Controle: carteira do emissor `D8xB…kWvA` | sem conta de licença |
+| Controle: carteira `3Ge1…AHmF` | sem conta de licença |
+
+### Programa usado
+
+- Instruções novas: `open_order`, `settle`, `recover` (caminho A), `purchase`
+  (caminho B, não exercitado na Devnet) e `grant_manual`. Conta `License` em
+  `["license", oferta, titular]`.
+- `cargo test`: 18 de 18.
+- Upgrade na Devnet (mesmo Program ID): assinatura
+  `ezk2MhCLTGwQ7pEsKjmE8x4eG8tJsWF2GjfKZWzSeyqv9KKPsyrDQDEJp84oSPpyDFQTMAnA9NLiNpdmnUgSXwb`,
+  slot 527368819, 203.784 bytes (compilado com `opt-level = "z"`; sem isso eram
+  240.416 bytes). `.so` SHA-256
+  `5065d1e1e7449866c588f9d5a65f4dbef9bc82746e642875d8e0b123cad2a018`.
+- Registro da oferta de teste: assinatura
+  `3WxdcqaXA5R2bniZBspJB44d7FA7S6VXPohiSCZ4ETnwYAeWQh5bUeVVvmfsbWHBmz5mA1JAxCoyDVvT1m6aopJq`.
+
+### Limitações e o que não foi testado
+
+- Pagamento (A2) e liquidação (A3) são duas transações, por desenho.
+- A Pollar patrocinou só o pagamento. Abrir o pedido e liquidar são transações
+  do nosso programa: o titular pagou taxa e aluguel em SOL (0,1 SOL de teste
+  enviado da carteira de desenvolvimento, assinatura
+  `5VMEjQN3SjfE66qFcaNivVzni8VKmnBHorgb5bHb7nobnDErvf3BqegLrqkt3eswCTVEh8pPQAGw5yxMY5btPZmn`).
+- A Phantom acrescentou instruções de Compute Budget às transações A1 e A3
+  (taxa de 80.000 lamports cada, em vez de 5.000). Funcionou.
+- Testado com uma carteira (Phantom) e uma origem (`localhost:5173`). A origem
+  HTTPS de produção ainda precisa ser liberada no dashboard.
+- Não testado na Devnet: recusa na carteira, saldo insuficiente, pagamento
+  duplicado, recuperação de depósito (P2 e P3 só em LiteSVM), resultado
+  `pending` do SDK, rampa da Pollar, caminho B.
+- Na abertura da página houve um `Failed to fetch` no RPC público da Devnet;
+  a segunda tentativa funcionou. Relevante para U1.
+- Saldo da carteira de desenvolvimento: 1,34 SOL.
 
 ## D1 — Rust/Devnet
 
@@ -216,11 +314,11 @@ Terminais abertos antes da instalação precisam ser reabertos.
 | D1 | Programa implantado e instrução executada | **Concluído** (28/11 17h56) | Ver seção D1 |
 | G1 | Arquivo exato, variantes e controle quase igual | Parcial: passa em Node; falta URL pública | Ver seção G1 |
 | G2 | Arquivo inválido, pesado e registros concorrentes | Parcial: erros de entrada testados; dois emissores testados em LiteSVM; falta a interface | — |
-| L1 | Emissão manual | Pendente | — |
-| P1 | Pagamento real no caminho escolhido | Pendente | — |
-| P2 | Transação rejeitada ou saldo insuficiente | Pendente | — |
-| P3 | Repetição e concorrência | Pendente | — |
-| S1 | Contas trocadas ou não autorizadas | Pendente (só `register_offer` coberto) | — |
+| L1 | Emissão manual | Parcial: `grant_manual` implantado e testado em LiteSVM; falta Devnet e recibo | — |
+| P1 | Pagamento real no caminho escolhido | Parcial: provado em `localhost`; falta a origem HTTPS pública | Ver seção Pollar |
+| P2 | Transação rejeitada ou saldo insuficiente | Parcial: LiteSVM; falta na interface | — |
+| P3 | Repetição e concorrência | Parcial: LiteSVM; falta na Devnet | — |
+| S1 | Contas trocadas ou não autorizadas | Coberto em LiteSVM (18 testes); nada na Devnet | — |
 | U1 | Entrada pública, retorno e falha de rede | Pendente | — |
 | R1 | Release reproduzível | Pendente | — |
 
@@ -229,7 +327,8 @@ Terminais abertos antes da instalação precisam ser reabertos.
 - SOL de Devnet só pelo faucet web (ação do João). Restam cerca de 1,84 SOL; cada
   novo deploy do programa maior pode exigir mais.
 - Fragilidade do fingerprint v1 em modelos fora da grade (ver limitações do G1).
-- Pollar: conta, app em Test mode, origens liberadas e chave publicável dependem do João.
+- Pollar: a origem HTTPS pública precisa ser liberada no dashboard pelo João antes do teste final.
+- O titular precisa de SOL de Devnet para abrir o pedido e liquidar; a Pollar só patrocina o pagamento.
 - Carteira de navegador com duas contas (designer e gráfica) depende do João.
 - Publicação: sem `gh` e sem chave SSH configurada; hospedagem HTTPS ainda não escolhida.
 
@@ -253,3 +352,9 @@ Terminais abertos antes da instalação precisam ser reabertos.
 | 28/11 17h54 | `anchor deploy --provider.cluster devnet` | Program ID `H8A2…2uhW`, slot 527353717, IDL publicada |
 | 28/11 17h54 | `node scripts/d1-register-offer.ts d1-smoke-1` | Assinatura `3PeKaA1d…NQgFVC`, finalizada |
 | 28/11 17h55 | `node scripts/d1-read-offer.mjs`, `solana confirm -v`, `solana account` | 10 de 10 verificações; valores iguais aos enviados |
+| 28/11 18h20 | SDK Pollar 0.12.0 instalado; `getAppConfig()` | Chave aceita, Test mode; `chains: []` |
+| 28/11 18h53 | Upgrade do programa na Devnet | `ezk2MhCL…SXwb`, 203.784 bytes |
+| 28/11 18h56 | Oferta `pollar-proof-1` registrada | `EjfFkyaX…VgY2Z`, 1 USDC |
+| 28/11 19h25 | Login SIWS pela Phantom em `localhost:5173` | Sessão verificada, carteira externa `AnSs…ep5i` |
+| 28/11 19h32–19h34 | A1 `open_order`, A2 `sendPayment` da Pollar, A3 `settle` | Três transações finalizadas; licença Active/Paid |
+| 28/11 19h35 | Leitura independente por RPC | Licença ativa, emissor com 1 USDC, controles sem licença |

@@ -9,6 +9,8 @@ edition = "2021"
 rust-version = "1.89.0"
 
 [profile.release]
+# Smaller binary: program rent on deploy is proportional to its size.
+opt-level = "z"
 overflow-checks = true
 lto = "fat"
 codegen-units = 1

@@ -1,0 +1,1019 @@
+{
+  "address": "H8A2WFQTKEtX3oEd8FzctaVzAH9kSUDVfpHBy5cf2uhW",
+  "metadata": {
+    "name": "meshproof",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Created with Anchor"
+  },
+  "instructions": [
+    {
+      "name": "grant_manual",
+      "docs": [
+        "The offer's issuer grants a licence without charge. It never replaces",
+        "an active licence, and it is refused while a pending order holds funds,",
+        "so a deposit cannot be hidden behind a manual grant."
+      ],
+      "discriminator": [
+        5,
+        112,
+        7,
+        105,
+        1,
+        244,
+        90,
+        110
+      ],
+      "accounts": [
+        {
+          "name": "issuer",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "offer"
+          ]
+        },
+        {
+          "name": "offer",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "issuer"
+              },
+              {
+                "kind": "account",
+                "path": "offer.offer_id",
+                "account": "Offer"
+              }
+            ]
+          }
+        },
+        {
+          "name": "holder"
+        },
+        {
+          "name": "license",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  105,
+                  99,
+                  101,
+                  110,
+                  115,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "offer"
+              },
+              {
+                "kind": "account",
+                "path": "holder"
+              }
+            ]
+          }
+        },
+        {
+          "name": "order_token",
+          "docs": [
+            "only if an order was opened; its balance is read when it does."
+          ]
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "open_order",
+      "docs": [
+        "The holder opens a pending order for one offer. This creates the",
+        "licence account and its USDC deposit account, which only this program",
+        "can move. Anyone may then fund that account."
+      ],
+      "discriminator": [
+        206,
+        88,
+        88,
+        143,
+        38,
+        136,
+        50,
+        224
+      ],
+      "accounts": [
+        {
+          "name": "holder",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "offer",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "offer.issuer",
+                "account": "Offer"
+              },
+              {
+                "kind": "account",
+                "path": "offer.offer_id",
+                "account": "Offer"
+              }
+            ]
+          }
+        },
+        {
+          "name": "license",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  105,
+                  99,
+                  101,
+                  110,
+                  115,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "offer"
+              },
+              {
+                "kind": "account",
+                "path": "holder"
+              }
+            ]
+          }
+        },
+        {
+          "name": "order_token",
+          "docs": [
+            "created here by the Associated Token program, owned by the licence PDA."
+          ],
+          "writable": true
+        },
+        {
+          "name": "mint",
+          "address": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU"
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "purchase",
+      "docs": [
+        "Atomic purchase from the holder's own USDC: the price moves from the",
+        "holder to the beneficiary and the licence becomes active together."
+      ],
+      "discriminator": [
+        21,
+        93,
+        113,
+        154,
+        193,
+        160,
+        242,
+        168
+      ],
+      "accounts": [
+        {
+          "name": "holder",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "offer",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "offer.issuer",
+                "account": "Offer"
+              },
+              {
+                "kind": "account",
+                "path": "offer.offer_id",
+                "account": "Offer"
+              }
+            ]
+          }
+        },
+        {
+          "name": "license",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  105,
+                  99,
+                  101,
+                  110,
+                  115,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "offer"
+              },
+              {
+                "kind": "account",
+                "path": "holder"
+              }
+            ]
+          }
+        },
+        {
+          "name": "holder_token",
+          "docs": [
+            "validated before the transfer."
+          ],
+          "writable": true
+        },
+        {
+          "name": "beneficiary"
+        },
+        {
+          "name": "beneficiary_token",
+          "writable": true
+        },
+        {
+          "name": "mint",
+          "address": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU"
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "recover",
+      "docs": [
+        "The holder takes back whatever sits in the order's deposit account:",
+        "an unsettled deposit, an excess, or a late deposit after activation.",
+        "The destination is always the holder's own USDC account."
+      ],
+      "discriminator": [
+        108,
+        216,
+        38,
+        58,
+        109,
+        146,
+        116,
+        17
+      ],
+      "accounts": [
+        {
+          "name": "holder",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "license"
+          ]
+        },
+        {
+          "name": "offer",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "offer.issuer",
+                "account": "Offer"
+              },
+              {
+                "kind": "account",
+                "path": "offer.offer_id",
+                "account": "Offer"
+              }
+            ]
+          },
+          "relations": [
+            "license"
+          ]
+        },
+        {
+          "name": "license",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  105,
+                  99,
+                  101,
+                  110,
+                  115,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "offer"
+              },
+              {
+                "kind": "account",
+                "path": "holder"
+              }
+            ]
+          }
+        },
+        {
+          "name": "order_token",
+          "docs": [
+            "validated before any transfer."
+          ],
+          "writable": true
+        },
+        {
+          "name": "holder_token",
+          "docs": [
+            "destination a recovery can have."
+          ],
+          "writable": true
+        },
+        {
+          "name": "mint",
+          "address": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU"
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "register_offer",
+      "docs": [
+        "Creates the immutable offer `[\"offer\", issuer, offer_id]`."
+      ],
+      "discriminator": [
+        246,
+        125,
+        129,
+        1,
+        72,
+        158,
+        10,
+        27
+      ],
+      "accounts": [
+        {
+          "name": "issuer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "offer",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "issuer"
+              },
+              {
+                "kind": "arg",
+                "path": "args.offer_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "RegisterOfferArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "settle",
+      "docs": [
+        "Anyone may settle a pending order once its deposit covers the price.",
+        "Exactly the price moves to the beneficiary and the licence becomes",
+        "active in the same transaction. Any excess stays recoverable."
+      ],
+      "discriminator": [
+        175,
+        42,
+        185,
+        87,
+        144,
+        131,
+        102,
+        212
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "docs": [
+            "Pays fees and, if needed, the rent of the beneficiary's token account."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "offer",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "offer.issuer",
+                "account": "Offer"
+              },
+              {
+                "kind": "account",
+                "path": "offer.offer_id",
+                "account": "Offer"
+              }
+            ]
+          },
+          "relations": [
+            "license"
+          ]
+        },
+        {
+          "name": "license",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  105,
+                  99,
+                  101,
+                  110,
+                  115,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "offer"
+              },
+              {
+                "kind": "account",
+                "path": "license.holder",
+                "account": "License"
+              }
+            ]
+          }
+        },
+        {
+          "name": "order_token",
+          "docs": [
+            "validated before any transfer."
+          ],
+          "writable": true
+        },
+        {
+          "name": "beneficiary"
+        },
+        {
+          "name": "beneficiary_token",
+          "writable": true
+        },
+        {
+          "name": "mint",
+          "address": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU"
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    }
+  ],
+  "accounts": [
+    {
+      "name": "License",
+      "discriminator": [
+        248,
+        152,
+        195,
+        100,
+        185,
+        108,
+        176,
+        231
+      ]
+    },
+    {
+      "name": "Offer",
+      "discriminator": [
+        215,
+        88,
+        60,
+        71,
+        170,
+        162,
+        73,
+        229
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "InvalidOfferId",
+      "msg": "Offer id must be 1 to 32 characters from a-z, 0-9 and '-'"
+    },
+    {
+      "code": 6001,
+      "name": "UnsupportedGeometryVersion",
+      "msg": "Unsupported geometry fingerprint version"
+    },
+    {
+      "code": 6002,
+      "name": "InvalidTermsVersion",
+      "msg": "Terms version must be greater than zero"
+    },
+    {
+      "code": 6003,
+      "name": "InvalidPrice",
+      "msg": "Price must be greater than zero"
+    },
+    {
+      "code": 6004,
+      "name": "EmptyDigest",
+      "msg": "Digests must not be all zeros"
+    },
+    {
+      "code": 6005,
+      "name": "HolderIsIssuer",
+      "msg": "The licence holder must be different from the offer's issuer"
+    },
+    {
+      "code": 6006,
+      "name": "LicenseAlreadyActive",
+      "msg": "This licence is already active"
+    },
+    {
+      "code": 6007,
+      "name": "InsufficientDeposit",
+      "msg": "The order's deposit does not cover the price yet"
+    },
+    {
+      "code": 6008,
+      "name": "InsufficientFunds",
+      "msg": "The holder's USDC balance does not cover the price"
+    },
+    {
+      "code": 6009,
+      "name": "NothingToRecover",
+      "msg": "There is nothing to recover from this order"
+    },
+    {
+      "code": 6010,
+      "name": "OrderIsFunded",
+      "msg": "This order holds funds; recover them before a manual grant"
+    },
+    {
+      "code": 6011,
+      "name": "NotIssuer",
+      "msg": "Only the offer's issuer can do this"
+    },
+    {
+      "code": 6012,
+      "name": "NotHolder",
+      "msg": "Only the licence holder can do this"
+    },
+    {
+      "code": 6013,
+      "name": "OfferMismatch",
+      "msg": "The licence does not belong to this offer"
+    },
+    {
+      "code": 6014,
+      "name": "InvalidTokenAccount",
+      "msg": "Unexpected token account"
+    },
+    {
+      "code": 6015,
+      "name": "InvalidBeneficiary",
+      "msg": "Unexpected beneficiary account"
+    },
+    {
+      "code": 6016,
+      "name": "InvalidMint",
+      "msg": "Unexpected mint: only Devnet USDC is accepted"
+    },
+    {
+      "code": 6017,
+      "name": "InvalidProgram",
+      "msg": "Unexpected program account"
+    }
+  ],
+  "types": [
+    {
+      "name": "License",
+      "docs": [
+        "One licence per offer and holder, at `[\"license\", offer, holder]`.",
+        "Byte offsets for `memcmp`: offer at 10, holder at 42, status at 74.",
+        "While an order is open, this address also owns its USDC deposit account."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "layout_version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "offer",
+            "type": "pubkey"
+          },
+          {
+            "name": "holder",
+            "type": "pubkey"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "LicenseStatus"
+              }
+            }
+          },
+          {
+            "name": "origin",
+            "type": {
+              "defined": {
+                "name": "LicenseOrigin"
+              }
+            }
+          },
+          {
+            "name": "opened_slot",
+            "type": "u64"
+          },
+          {
+            "name": "activated_slot",
+            "type": "u64"
+          },
+          {
+            "name": "paid_amount",
+            "docs": [
+              "Amount moved to the beneficiary at activation; zero for a manual grant."
+            ],
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "LicenseOrigin",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Unset"
+          },
+          {
+            "name": "Paid"
+          },
+          {
+            "name": "Manual"
+          }
+        ]
+      }
+    },
+    {
+      "name": "LicenseStatus",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Pending"
+          },
+          {
+            "name": "Active"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Offer",
+      "docs": [
+        "Immutable offer. Fixed-size fields come first so clients can filter",
+        "with `memcmp`: issuer at byte 10, raw_sha256 at 42, geometry_digest at 74."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "layout_version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "issuer",
+            "type": "pubkey"
+          },
+          {
+            "name": "raw_sha256",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "geometry_digest",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "geometry_version",
+            "type": "u16"
+          },
+          {
+            "name": "terms_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "terms_version",
+            "type": "u16"
+          },
+          {
+            "name": "price",
+            "type": "u64"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "beneficiary",
+            "type": "pubkey"
+          },
+          {
+            "name": "created_slot",
+            "type": "u64"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "offer_id",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RegisterOfferArgs",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "offer_id",
+            "docs": [
+              "1 to 32 characters from `a-z`, `0-9` and `-`."
+            ],
+            "type": "string"
+          },
+          {
+            "name": "raw_sha256",
+            "docs": [
+              "SHA-256 of the original file bytes."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "geometry_digest",
+            "docs": [
+              "Digest produced by the `meshproof-geometry-v1` fingerprint."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "geometry_version",
+            "type": "u16"
+          },
+          {
+            "name": "terms_hash",
+            "docs": [
+              "SHA-256 of the full licence terms text."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "terms_version",
+            "type": "u16"
+          },
+          {
+            "name": "price",
+            "docs": [
+              "Price in the smallest unit of the mint (USDC has 6 decimals)."
+            ],
+            "type": "u64"
+          }
+        ]
+      }
+    }
+  ],
+  "constants": [
+    {
+      "name": "GEOMETRY_VERSION",
+      "docs": [
+        "Version of the off-chain geometry fingerprint this program accepts."
+      ],
+      "type": "u16",
+      "value": "1"
+    },
+    {
+      "name": "LICENSE_LAYOUT_VERSION",
+      "type": "u8",
+      "value": "1"
+    },
+    {
+      "name": "LICENSE_SEED",
+      "type": "bytes",
+      "value": "[108, 105, 99, 101, 110, 115, 101]"
+    },
+    {
+      "name": "OFFER_LAYOUT_VERSION",
+      "type": "u8",
+      "value": "1"
+    },
+    {
+      "name": "OFFER_SEED",
+      "type": "bytes",
+      "value": "[111, 102, 102, 101, 114]"
+    },
+    {
+      "name": "USDC_DEVNET_MINT",
+      "docs": [
+        "USDC on Solana Devnet, as published by Circle:",
+        "https://developers.circle.com/stablecoins/usdc-contract-addresses"
+      ],
+      "type": "pubkey",
+      "value": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU"
+    }
+  ]
+}
