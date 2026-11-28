@@ -57,16 +57,38 @@ Designer registra uma oferta imutável (Devnet); a gráfica identifica o STL, ad
 ## Estrutura do repositório
 
 ```
-programs/   Programa Rust/Anchor (autoridade on-chain: Offer, License)
-app/        Aplicação web React + TypeScript + Vite
-            (módulo geométrico em app/src/geometry/, com Web Worker)
-fixtures/   STLs originais do projeto e vetores de referência (redistribuíveis)
-tests/      Testes de integração do programa (LiteSVM ou validador local)
-scripts/    Geração determinística de fixtures e utilitários de Devnet
-docs/       SPECIFICATION.md, PROGRESS.md
+programs/meshproof/   Programa Rust/Anchor (src/lib.rs) e testes LiteSVM (tests/)
+app/                  Workspace npm da aplicação web (React + TS + Vite, ainda sem UI)
+app/src/geometry/     Fingerprint geométrico v1 e leitor STL, com testes Vitest
+fixtures/             STLs originais do projeto e vectors.json (redistribuíveis)
+scripts/              Geração de fixtures, relatório G1 e scripts D1 de Devnet
+docs/                 SPECIFICATION.md, PROGRESS.md
+Anchor.toml, Cargo.toml, rust-toolchain.toml, package.json (workspaces)
 ```
 
-Os diretórios começam vazios (`.gitkeep`). Remover o `.gitkeep` quando o diretório receber conteúdo real.
+## Toolchain e comandos
+
+Versões fixadas: Anchor 1.2.2 (via AVM), Solana CLI 4.1.2, Rust 1.89.0 só neste
+projeto (`rust-toolchain.toml`), Node 24. Não trocar de versão sem motivo observado.
+O cliente TypeScript é `@anchor-lang/core` (não `@coral-xyz/anchor`).
+
+Em shells que não carregam o perfil, prefixar com
+`export PATH="$HOME/.local/share/solana/install/active_release/bin:$PATH"`.
+
+```
+anchor build                          # compila; gera target/deploy e target/idl
+anchor program deploy --provider.cluster devnet   # só com autorização (`anchor deploy` está obsoleto)
+cargo test                            # testes LiteSVM (exigem anchor build antes)
+npm test && npm run typecheck         # geometria
+node scripts/generate-fixtures.mjs    # regenera fixtures
+node scripts/g1-report.ts [--write]   # hashes reais e vectors.json
+node scripts/d1-register-offer.ts     # transação real de registro (confere genesis da Devnet)
+node scripts/d1-read-offer.mjs <oferta> [assinatura]   # leitura independente por JSON-RPC
+```
+
+- Keypair de desenvolvimento: `~/.config/solana/meshproof-devnet-keypair.json` (fora do repo).
+- `solana airdrop` não funciona: o faucet por RPC da Devnet está fechado. SOL de teste só por https://faucet.solana.com, ação do João.
+- O algoritmo `meshproof-geometry-v1` é versionado: qualquer mudança de convenção exige novo identificador e novos vetores.
 
 ## Ordem de trabalho
 

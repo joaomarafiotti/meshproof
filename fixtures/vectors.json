@@ -1,0 +1,56 @@
+{
+  "algorithm": "meshproof-geometry-v1",
+  "gridScale": 100000,
+  "reference": "bracket-original.stl",
+  "files": {
+    "bracket-near-identical.stl": {
+      "rawSha256": "22ea54d03d348a1300e173ba677a4a0471a61268330eb7369880ad3913d5924c",
+      "geometryDigest": "1ae75aee9675a118b2ee9a95adb04a0c33f5f75e9c21a2b905cedc41f57004eb",
+      "format": "binary",
+      "triangleCount": 568,
+      "byteLength": 28484
+    },
+    "bracket-original-ascii.stl": {
+      "rawSha256": "df113f42eb2b5a22e79cea52e6aae858f85c0fbe566b4edca64903309ad1851e",
+      "geometryDigest": "08f2dde002ef55437422f34ad1ccf44c12a85bb795b7645f07db109200aa9d8d",
+      "format": "ascii",
+      "triangleCount": 568,
+      "byteLength": 100905
+    },
+    "bracket-original.stl": {
+      "rawSha256": "e36860e15c3284dbb8baf2718ec1f4618196658e896c2e1fd55423f34b542955",
+      "geometryDigest": "08f2dde002ef55437422f34ad1ccf44c12a85bb795b7645f07db109200aa9d8d",
+      "format": "binary",
+      "triangleCount": 568,
+      "byteLength": 28484
+    },
+    "bracket-remeshed.stl": {
+      "rawSha256": "9facfdae7b19f96cae81c923833ed23ab4dd4aa2ec894fd644548b02b556a86f",
+      "geometryDigest": "d0d0a6b0dff7c586b0bd4a24388db309a00e8955d299ebcd0a1de883c75ddab9",
+      "format": "binary",
+      "triangleCount": 696,
+      "byteLength": 34884
+    },
+    "bracket-reordered.stl": {
+      "rawSha256": "7637960c780214056c3c2a042ea095c9239d42bd77032e89c2956484cf4ecb1d",
+      "geometryDigest": "08f2dde002ef55437422f34ad1ccf44c12a85bb795b7645f07db109200aa9d8d",
+      "format": "binary",
+      "triangleCount": 568,
+      "byteLength": 28484
+    },
+    "bracket-stretched.stl": {
+      "rawSha256": "a265a0155921df2c9649740e041fbc8819d418f06a9c22fbecd0bc87ba5848d8",
+      "geometryDigest": "71aaf3b1f5401ecf402cc433182e4bc2105cf30f31f5369417494e364eaf7a56",
+      "format": "binary",
+      "triangleCount": 568,
+      "byteLength": 28484
+    },
+    "bracket-transformed.stl": {
+      "rawSha256": "3eb7e7e9dfd0b5b420c637bf48fe6548aaa47206077b883a3e9c1bf75b97dce1",
+      "geometryDigest": "08f2dde002ef55437422f34ad1ccf44c12a85bb795b7645f07db109200aa9d8d",
+      "format": "binary",
+      "triangleCount": 568,
+      "byteLength": 28484
+    }
+  }
+}

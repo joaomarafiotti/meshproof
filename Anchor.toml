@@ -1,0 +1,26 @@
+skip_local_validator = true
+
+[toolchain]
+anchor_version = "1.2.2"
+solana_version = "4.1.2"
+package_manager = "npm"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.localnet]
+meshproof = "H8A2WFQTKEtX3oEd8FzctaVzAH9kSUDVfpHBy5cf2uhW"
+
+[programs.devnet]
+meshproof = "H8A2WFQTKEtX3oEd8FzctaVzAH9kSUDVfpHBy5cf2uhW"
+
+# Devnet only. The wallet is a development keypair kept outside this repository.
+[provider]
+cluster = "devnet"
+wallet = "~/.config/solana/meshproof-devnet-keypair.json"
+
+[scripts]
+test = "cargo test"
+
+[hooks]
