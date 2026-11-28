@@ -9,7 +9,7 @@ Registro vivo do estado do projeto. Só entram aqui resultados **observados**
 - **URL pública:** —
 - **Repositório público:** —
 
-## Estado atual (28/11/2026, 20h05 BRT)
+## Estado atual (28/11/2026, 19h51 BRT)
 
 | Prova | Estado | Resumo |
 |---|---|---|
@@ -17,7 +17,7 @@ Registro vivo do estado do projeto. Só entram aqui resultados **observados**
 | G1 — impressão geométrica | **PASS** (em Node; falta repetir no navegador/URL pública) | 32 testes; original, variantes e controle quase igual com hashes reais abaixo |
 | Pollar / compra | **PASS** (caminho A) | `sendPayment` do SDK 0.12.0 financiou o pedido e o programa ativou a licença; ver seção Pollar |
 
-## MVP — rodada 1 (28/11/2026, 20h05 BRT)
+## MVP — rodada 1 (28/11/2026, 19h51 BRT)
 
 Interface final iniciada em `app/src/` (a página interna de validação da Pollar
 continua disponível em `#/pollar-check`, fora da navegação).
@@ -409,4 +409,5 @@ Terminais abertos antes da instalação precisam ser reabertos.
 | 28/11 19h35 | Leitura independente por RPC | Licença ativa, emissor com 1 USDC, controles sem licença |
 | 28/11 19h39 | Commit `4697b54` e push | Auditoria limpa; `main` sincronizado |
 | 28/11 19h40 | Oferta `mp01-bracket-v1` registrada | `43foaFjb…BbvCDi`, 2 USDC, termos reais |
-| 28/11 19h45–20h05 | MVP rodada 1: verificador, compra, comprovante, build | Capturas em `docs/screenshots/`; compra na interface final ainda não exercitada com carteira |
+| 28/11 19h40–19h51 | MVP rodada 1: verificador, compra, comprovante, build | Capturas em `docs/screenshots/`; compra na interface final ainda não exercitada com carteira |
+| 28/11 19h51 | Commit `1e66c1f` e push | Auditoria limpa (4 commits, 91 arquivos); `main` sincronizado |
