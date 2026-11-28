@@ -9,8 +9,11 @@ import lookAlikeUrl from '../../fixtures/bracket-near-identical.stl?url';
 export interface Sample {
   id: string;
   label: string;
+  /** One line under the label: what this example is. */
+  caption: string;
   fileName: string;
-  description: string;
+  /** Plain explanation shown next to the result for this example. */
+  note: string;
   url: string;
 }
 
@@ -19,22 +22,25 @@ export const SAMPLES: Sample[] = [
   {
     id: 'original',
     label: 'Registered file',
+    caption: 'Designer’s original',
     fileName: 'bracket-original.stl',
-    description: 'The exact file the designer registered.',
+    note: 'The file the designer registered.',
     url: originalUrl,
   },
   {
     id: 'transformed',
     label: 'Re-exported copy',
+    caption: 'Same part, new file',
     fileName: 'bracket-transformed.stl',
-    description: 'Same part converted to inches, moved and re-ordered. Different file hash.',
+    note: 'Every byte changed; the shape did not.',
     url: transformedUrl,
   },
   {
     id: 'look-alike',
     label: 'Look-alike',
+    caption: 'Hole moved 0.5 mm',
     fileName: 'bracket-near-identical.stl',
-    description: 'One mounting hole moved by 0.5 mm. Same size, same triangle count.',
+    note: 'Same outline, but one mounting hole sits 0.5 mm away.',
     url: lookAlikeUrl,
   },
 ];
@@ -55,6 +61,8 @@ export const KNOWN_MODELS: Record<string, KnownModel> = {
 export interface TermsDocument {
   title: string;
   summary: string;
+  /** Short reading of the text: what the holder may and may not do. */
+  highlights: { allowed: boolean; text: string }[];
   url: string;
 }
 
@@ -64,6 +72,11 @@ export const TERMS: Record<string, TermsDocument> = {
     title: 'MeshProof Print License',
     summary:
       'Non-exclusive permission for the holder to make and sell physical prints of this design version. Redistributing the digital file is not included.',
+    highlights: [
+      { allowed: true, text: 'Make and sell physical prints of this design version' },
+      { allowed: true, text: 'Any quantity · non-exclusive · tied to one wallet' },
+      { allowed: false, text: 'Redistributing or selling the digital file' },
+    ],
     url: `${import.meta.env.BASE_URL}terms/meshproof-print-license-v1.txt`,
   },
 };
@@ -81,7 +94,14 @@ export const HIDDEN_TEST_OFFERS = new Set<string>([
 
 /** Labels for wallets used in the demonstration. */
 export const KNOWN_WALLETS: Record<string, string> = {
-  D8xBRDh2su6tZgB6jSpeezW2boEyNRes4mBvBhmkWvA: 'Demo designer wallet',
+  D8xBRDh2su6tZgB6jSpeezW2boEyNRes4mBvBhmkWvA: 'Demo designer',
 };
+
+/**
+ * Fee payer observed in every payment this project sent through the Pollar
+ * SDK in Test mode. A deposit whose fee was paid by one of these wallets is
+ * labelled "paid through Pollar" on receipts; any other deposit is not.
+ */
+export const POLLAR_FEE_PAYERS = new Set<string>(['3Ge1hbRke3qr6zo5JhZALwGRUR1mVDUr185QavaFAHmF']);
 
 export const REPOSITORY_URL = 'https://github.com/joaomarafiotti/meshproof';

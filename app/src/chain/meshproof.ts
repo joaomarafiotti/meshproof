@@ -229,6 +229,8 @@ export interface LicenseEvent {
   blockTime: number | null;
   failed: boolean;
   feePayer: string | null;
+  /** USDC base units that entered the order's deposit account, for a deposit. */
+  amount: bigint | null;
 }
 
 const LOG_KINDS: [string, LicenseEventKind][] = [
@@ -251,6 +253,7 @@ export async function fetchLicenseEvents(connection: Connection, license: Public
   for (const entry of signatures.reverse()) {
     let kind: LicenseEventKind = 'other';
     let feePayer: string | null = null;
+    let amount: bigint | null = null;
     try {
       const tx = await connection.getTransaction(entry.signature, {
         commitment: 'confirmed',
@@ -266,7 +269,10 @@ export async function fetchLicenseEvents(connection: Connection, license: Public
         const index = keys.findIndex((key) => key.toBase58() === deposit);
         const before = tx?.meta?.preTokenBalances?.find((b) => b.accountIndex === index)?.uiTokenAmount.amount ?? '0';
         const after = tx?.meta?.postTokenBalances?.find((b) => b.accountIndex === index)?.uiTokenAmount.amount;
-        if (index >= 0 && after !== undefined && BigInt(after) > BigInt(before)) kind = 'deposit';
+        if (index >= 0 && after !== undefined && BigInt(after) > BigInt(before)) {
+          kind = 'deposit';
+          amount = BigInt(after) - BigInt(before);
+        }
       }
     } catch {
       // Keep the signature even when its details cannot be read right now.
@@ -278,6 +284,7 @@ export async function fetchLicenseEvents(connection: Connection, license: Public
       blockTime: entry.blockTime ?? null,
       failed: entry.err !== null,
       feePayer,
+      amount,
     });
   }
   return events;

@@ -9,13 +9,78 @@ Registro vivo do estado do projeto. Só entram aqui resultados **observados**
 - **URL pública:** —
 - **Repositório público:** —
 
-## Estado atual (28/11/2026, 19h51 BRT)
+## Estado atual (28/11/2026, 20h35 BRT)
 
 | Prova | Estado | Resumo |
 |---|---|---|
 | D1 — Rust/Devnet | **PASS** | Programa implantado na Devnet, `register_offer` finalizada, conta lida por dois clientes independentes |
 | G1 — impressão geométrica | **PASS** (em Node; falta repetir no navegador/URL pública) | 32 testes; original, variantes e controle quase igual com hashes reais abaixo |
 | Pollar / compra | **PASS** (caminho A) | `sendPayment` do SDK 0.12.0 financiou o pedido e o programa ativou a licença; ver seção Pollar |
+
+## MVP validado manualmente e polish de UI/UX (28/11/2026, 20h35 BRT)
+
+### Fluxo final validado pelo João (interface da rodada 1)
+
+O João declarou em 28/11/2026 que o fluxo final do MVP passou manualmente:
+identificação do STL, compra de 2 USDC pela interface final usando Pollar,
+ativação da licença na Devnet e abertura do comprovante público. As transações
+correspondentes, lidas por RPC em `finalized`, sem erro:
+
+| Passo | Assinatura | Slot | Pagador da taxa |
+|---|---|---|---|
+| `open_order` | `3rkmQDaN3W1aRSoFXAizaKZgbzc31gvkgvFbhGHDpUfU9tA4bcmmEck5Rotv6ePeeW1JGU19aMZZnBqrCDwAQAdq` | 527385560 | titular `AnSs…ep5i` |
+| Pagamento via Pollar | `9tkV32MWhxFkqbkghqNz1nJdWR1WZ8abzUzSHDDXJPvucqq1qHy5nkd5a1gfFcHMuaioUyPncUK1o52qrDJb9kH` | 527385583 | carteira da Pollar `3Ge1…AHmF` (transação v0) |
+| `settle` | `3RU2mr3D4wCPa85ZBzTzwNQWk1cuWxdtH7fXSAYzSieWZsrjbkWYBwpYTDnqF19JEXwvGpfBEKCmmD28WvSkMSs2` | 527385616 | titular `AnSs…ep5i` |
+
+Estado lido: oferta `mp01-bracket-v1`, licença
+`7yzA62ikgcY5XG71bzkuvVwsVdAzZEAuT3nJyq8mzPJj` **Active / Paid**, 2.000.000
+pagos, ativada no slot 527385616; conta de USDC do emissor com 3 USDC (1 da
+prova Pollar + 2 desta compra); titular com 17 USDC.
+
+O pagador da taxa do pagamento foi a mesma carteira da Pollar nas duas compras
+observadas. O comprovante usa esse endereço para rotular um depósito como
+"paid through Pollar"; qualquer outro depósito aparece como depósito comum.
+
+### Polish de UI/UX (somente frontend)
+
+Sem alteração em: programa Rust, PDAs, fixtures, scripts, geometria/fingerprint,
+`chain/purchase.ts` (fluxo de compra), `chain/errors.ts`, sessão Pollar,
+configuração de rede, IDL, texto dos termos e oferta on-chain (conferido por
+`git status` nesses caminhos antes do commit).
+
+Mudanças de apresentação:
+
+- Topo: título "Verify a 3D model. License it on-chain." e progressão
+  Verify file → Match design → License → Receipt refletindo o estado real.
+- Coluna esquerda fixa (corrigido o `overflow-x` no `body`, que impedia o
+  `position: sticky`): arquivos de demonstração como blocos numerados com o
+  resultado de cada um, viewer com grade de mesa de impressão e altura
+  controlada, e a faixa "File hash + Geometry fingerprint = Result".
+- Coluna direita em três níveis (FILE, MATCH, LICENSE); hashes, endereços e
+  datas ficam em painéis de detalhe.
+- Card de licença como compra: "Commercial print license", preço, o que
+  permite, quem recebe, quem fica licenciado, progresso em três etapas,
+  "USDC payment via Pollar", estado de sucesso com CTA do comprovante.
+- Comprovante em formato de certificado com linha do tempo das transações.
+- Leituras: `useOrderSnapshot` identifica a qual carteira a resposta pertence
+  e tenta duas vezes antes de reportar "Unable to verify";
+  `fetchLicenseEvents` devolve também o valor depositado.
+
+Verificação desta rodada:
+
+- `npm test` 40 de 40; `npm run typecheck` sem erros; `npm run build` ok
+  (a galeria interna `#/ui-preview` não entra no build); `cargo test` 18 de 18.
+- Capturas reais contra a Devnet em `docs/screenshots/` (1440×800, Chrome
+  headless, sem erros no console): arquivo registrado, cópia re-exportada,
+  peça parecida, sem licença, licença ativa e comprovante público.
+- Medido com a página rolada até o fim e todos os detalhes abertos: coluna
+  esquerda permanece fixa (topo em 72 px, base em 752 px num viewport de
+  800 px), sem rolagem horizontal.
+- Estados que exigem carteira (logado sem licença, compra em andamento,
+  depósito parcial, recusa, saldo insuficiente) foram revisados só na galeria
+  `#/ui-preview`, com DADOS DE EXEMPLO. **Não houve novo teste de carteira ou
+  de pagamento Pollar depois do polish**: a compra pela interface nova ainda
+  precisa de validação manual do João.
 
 ## MVP — rodada 1 (28/11/2026, 19h51 BRT)
 
@@ -411,3 +476,5 @@ Terminais abertos antes da instalação precisam ser reabertos.
 | 28/11 19h40 | Oferta `mp01-bracket-v1` registrada | `43foaFjb…BbvCDi`, 2 USDC, termos reais |
 | 28/11 19h40–19h51 | MVP rodada 1: verificador, compra, comprovante, build | Capturas em `docs/screenshots/`; compra na interface final ainda não exercitada com carteira |
 | 28/11 19h51 | Commit `1e66c1f` e push | Auditoria limpa (4 commits, 91 arquivos); `main` sincronizado |
+| 28/11 ~20h01 | Compra manual do João pela interface do MVP (oferta `mp01-bracket-v1`) | Três transações finalizadas; licença `7yzA62…mzPJj` Active/Paid |
+| 28/11 20h09–20h35 | Polish de UI/UX (frontend) | Testes, typecheck e build passam; compra na interface nova aguarda validação manual |

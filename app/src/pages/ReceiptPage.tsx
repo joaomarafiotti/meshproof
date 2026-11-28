@@ -1,6 +1,8 @@
-// Public receipt for one offer and one wallet. It needs no wallet and no
-// sign-in: everything shown is read from Solana Devnet when the page opens.
+// Public receipt for one offer and one wallet, laid out as a certificate that
+// can be sent to a client or a marketplace. It needs no wallet and no sign-in:
+// everything shown is read from Solana Devnet when the page opens.
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { POLLAR_FEE_PAYERS, TERMS } from '../catalog.ts';
 import { connection } from '../chain/connection.ts';
 import { explainError } from '../chain/errors.ts';
 import {
@@ -8,14 +10,13 @@ import {
   fetchOffer,
   fetchOrderSnapshot,
   type LicenseEvent,
-  type LicenseEventKind,
   type OfferAccount,
   type OrderSnapshot,
 } from '../chain/meshproof.ts';
-import { licenseBadge } from '../components/LicensePanel.tsx';
-import { TermsSummary, modelName } from '../components/OfferDetails.tsx';
-import { Address, Badge, CopyButton, Field, Hash, Notice, Spinner, TxLink } from '../components/ui.tsx';
+import { TermsLine, modelName, useTermsCheck } from '../components/terms.tsx';
+import { Address, CopyButton, Disclosure, Field, Hash, Icon, Kicker, Notice, Spinner, TxLink, type IconName, type Tone } from '../components/ui.tsx';
 import { PROGRAM_ID, licenseAddress } from '../config.ts';
+import { useReportFlow } from '../flow.tsx';
 import { dateTime, parseAddress, usdc } from '../format.ts';
 
 type ReceiptState =
@@ -24,20 +25,210 @@ type ReceiptState =
   | { status: 'no-offer' }
   | { status: 'ready'; offer: OfferAccount; snapshot: OrderSnapshot; readAt: number };
 
-type EventsState =
-  | { status: 'loading' }
-  | { status: 'error' }
-  | { status: 'ready'; events: LicenseEvent[] };
+type EventsState = { status: 'loading' } | { status: 'error' } | { status: 'ready'; events: LicenseEvent[] };
 
-const EVENT_LABEL: Record<LicenseEventKind, string> = {
-  'order-opened': 'Order opened by the holder',
-  deposit: 'USDC deposited into the order',
-  settled: 'Settled: issuer paid and license activated',
-  recovered: 'Deposit returned to the holder',
-  purchased: 'Purchased: issuer paid and license activated',
-  'manual-grant': 'Granted by the issuer without charge',
-  other: 'Other transaction on this account',
-};
+interface Standing {
+  tone: Tone;
+  icon: IconName;
+  label: string;
+  headline: string;
+}
+
+function standingOf(snapshot: OrderSnapshot): Standing {
+  if (snapshot.license?.status === 'active') {
+    return {
+      tone: 'good',
+      icon: 'check',
+      label: 'Active commercial license',
+      headline: 'This wallet is authorized to sell physical prints of this design.',
+    };
+  }
+  if (snapshot.license?.status === 'pending') {
+    return {
+      tone: 'warn',
+      icon: 'pending',
+      label: 'Payment pending',
+      headline: 'This wallet opened an order that is not settled yet.',
+    };
+  }
+  return {
+    tone: 'neutral',
+    icon: 'minus',
+    label: 'No license for this wallet',
+    headline: 'This wallet holds no license for this design.',
+  };
+}
+
+function describeEvent(event: LicenseEvent, snapshot: OrderSnapshot): { title: string; text: string } {
+  switch (event.kind) {
+    case 'order-opened':
+      return { title: 'Order opened', text: 'The holder’s wallet opened an order for this offer.' };
+    case 'deposit': {
+      const amount = event.amount !== null ? usdc(event.amount) : 'USDC';
+      // "Through Pollar" is stated only when the fee was paid by a Pollar wallet.
+      return event.feePayer && POLLAR_FEE_PAYERS.has(event.feePayer)
+        ? {
+            title: 'USDC paid through Pollar',
+            text: `${amount} reached the order’s deposit account. Pollar built and submitted the payment and paid its network fee.`,
+          }
+        : { title: 'USDC deposited into the order', text: `${amount} reached the order’s deposit account.` };
+    }
+    case 'settled':
+      return {
+        title: 'Designer paid + license activated',
+        text:
+          snapshot.license?.status === 'active'
+            ? `The program moved ${usdc(snapshot.license.paidAmount)} to the designer and activated the license in one transaction.`
+            : 'The program paid the designer and activated the license in one transaction.',
+      };
+    case 'purchased':
+      return {
+        title: 'Designer paid + license activated',
+        text: 'Paid from the holder’s own USDC and activated in one transaction.',
+      };
+    case 'recovered':
+      return { title: 'Deposit returned to the holder', text: 'The holder took the order’s deposit back.' };
+    case 'manual-grant':
+      return { title: 'License granted by the designer', text: 'Signed by the issuer, without payment.' };
+    default:
+      return { title: 'Other transaction on this account', text: 'A transaction that touched the license account.' };
+  }
+}
+
+function Certificate({
+  offer,
+  snapshot,
+  wallet,
+  readAt,
+  onReload,
+}: {
+  offer: OfferAccount;
+  snapshot: OrderSnapshot;
+  wallet: string;
+  readAt: number;
+  onReload: () => void;
+}) {
+  const standing = standingOf(snapshot);
+  const termsCheck = useTermsCheck(offer.termsHash);
+  const terms = TERMS[offer.termsHash];
+  const license = snapshot.license;
+  const account = licenseAddress(offer.address, parseAddress(wallet)!).toBase58();
+
+  return (
+    <article className={`certificate tone-${standing.tone}`}>
+      <header className="cert-top">
+        <span>MeshProof · License receipt</span>
+        <span>Solana Devnet · test assets</span>
+      </header>
+
+      <div className="cert-main">
+        <span className="cert-seal" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="68" height="68" fill="none">
+            <path className="seal-ring" d="M24 3.5l17.8 10.25v20.5L24 44.5 6.2 34.25v-20.5L24 3.5z" />
+            {standing.tone === 'good' ? (
+              <path className="seal-check" d="M15.5 24.5l6 6 11.5-13" />
+            ) : standing.tone === 'warn' ? (
+              <path className="seal-mark" d="M24 15v10l6 4" />
+            ) : (
+              <path className="seal-mark" d="M17 24h14" />
+            )}
+          </svg>
+        </span>
+        <div>
+          <p className="cert-status">
+            <Icon name={standing.icon} size={15} />
+            {standing.label}
+          </p>
+          <h1>{standing.headline}</h1>
+        </div>
+      </div>
+
+      <dl className="cert-grid">
+        <div className="cert-cell">
+          <dt>{license ? 'Holder' : 'Wallet checked'}</dt>
+          <dd>
+            <Address value={wallet} edge={8} copy tag={false} />
+            <span className="cert-sub">
+              {license?.status === 'active'
+                ? 'Wallet that holds the license'
+                : license
+                  ? 'Wallet that opened the order'
+                  : 'No license account exists for this wallet'}
+            </span>
+          </dd>
+        </div>
+        <div className="cert-cell">
+          <dt>Designer / issuer</dt>
+          <dd>
+            <Address value={offer.issuer.toBase58()} edge={8} copy tag={false} />
+            <span className="cert-sub">Wallet that declared the design and issues the license</span>
+          </dd>
+        </div>
+        <div className="cert-cell">
+          <dt>Design</dt>
+          <dd>
+            {modelName(offer.geometryDigest)}
+            <span className="cert-sub">
+              Offer <code>{offer.offerId}</code> · geometry fingerprint v{offer.geometryVersion}
+            </span>
+          </dd>
+        </div>
+        <div className="cert-cell">
+          <dt>License terms</dt>
+          <dd>
+            {terms ? `${terms.title} v${offer.termsVersion}` : `Terms v${offer.termsVersion}`}
+            <span className="cert-sub">
+              <TermsLine offer={offer} check={termsCheck} label="Read the full text" />
+            </span>
+          </dd>
+        </div>
+        <div className="cert-cell">
+          <dt>Payment</dt>
+          <dd>
+            {license?.status === 'active'
+              ? license.origin === 'paid'
+                ? `${usdc(license.paidAmount)} paid`
+                : 'No payment'
+              : license
+                ? `${usdc(snapshot.deposit ?? 0n)} of ${usdc(offer.price)} deposited`
+                : `Price ${usdc(offer.price)}`}
+            <span className="cert-sub">
+              {license?.status === 'active'
+                ? license.origin === 'paid'
+                  ? 'Settled to the designer by the program'
+                  : 'Granted by the designer'
+                : license
+                  ? 'Not settled yet'
+                  : 'Nothing paid by this wallet'}
+            </span>
+          </dd>
+        </div>
+        <div className="cert-cell">
+          <dt>Network</dt>
+          <dd>
+            Solana Devnet
+            <span className="cert-sub">
+              MeshProof program <Address value={PROGRAM_ID.toBase58()} edge={4} tag={false} />
+            </span>
+          </dd>
+        </div>
+      </dl>
+
+      <footer className="cert-verify">
+        <span className="cert-verified">
+          <Icon name="check" size={15} />
+          Verified live against the MeshProof program · read {new Date(readAt).toISOString().replace('T', ' ').slice(0, 19)} UTC
+          <button type="button" className="link-button" onClick={onReload}>
+            Read again
+          </button>
+        </span>
+        <span className="cert-id">
+          License account <code>{account}</code>
+        </span>
+      </footer>
+    </article>
+  );
+}
 
 export function ReceiptPage({ offer, wallet }: { offer: string; wallet: string }) {
   const offerKey = useMemo(() => parseAddress(offer), [offer]);
@@ -77,123 +268,84 @@ export function ReceiptPage({ offer, wallet }: { offer: string; wallet: string }
     void load();
   }, [load]);
 
+  useEffect(() => {
+    const previous = document.title;
+    document.title = 'License receipt · MeshProof';
+    return () => {
+      document.title = previous;
+    };
+  }, []);
+
+  const ready = state.status === 'ready' ? state : null;
+  const standing = ready?.snapshot.license?.status ?? null;
+  useReportFlow({
+    file: ready ? 'done' : 'todo',
+    match: ready ? 'done' : 'todo',
+    license: standing === 'active' ? 'done' : standing === 'pending' ? 'current' : 'todo',
+    receipt: 'current',
+    receiptHref: null,
+  });
+
   if (!offerKey || !walletKey) {
     return (
       <div className="receipt">
         <section className="card">
-          <Badge tone="bad">Invalid link</Badge>
-          <p>This receipt link does not contain a valid offer and wallet address.</p>
-          <a className="button" href="#/">Go to the verifier</a>
+          <Notice tone="bad">This receipt link does not contain a valid offer and wallet address.</Notice>
+          <p>
+            <a className="button" href="#/">
+              Go to the verifier
+            </a>
+          </p>
         </section>
       </div>
     );
   }
 
-  const license = licenseAddress(offerKey, walletKey);
   const link = `${window.location.origin}${window.location.pathname}#/license/${offerKey.toBase58()}/${walletKey.toBase58()}`;
 
   return (
     <div className="receipt">
-      <section className="card receipt-head">
-        <p className="eyebrow">License receipt · Solana Devnet</p>
-        {state.status === 'loading' && <Spinner label="Reading the license from Solana Devnet…" />}
-        {state.status === 'error' && (
-          <>
-            <Badge tone="bad">Unable to verify</Badge>
-            <Notice tone="bad">{state.message}</Notice>
-            <p className="hint">Nothing is shown as confirmed until the network answers.</p>
-            <button type="button" className="button" onClick={() => void load()}>
-              Try again
-            </button>
-          </>
-        )}
-        {state.status === 'no-offer' && (
-          <>
-            <Badge tone="bad">Offer not found</Badge>
-            <p>
-              No MeshProof offer exists at <Address value={offerKey.toBase58()} full /> on Solana Devnet.
-            </p>
-          </>
-        )}
-        {state.status === 'ready' && (
-          <>
-            <div className="receipt-status">
-              <Badge tone={licenseBadge(state.snapshot).tone}>{licenseBadge(state.snapshot).label}</Badge>
-              <button type="button" className="link-button" onClick={() => void load()}>
-                Read again
-              </button>
-            </div>
-            <h1>
-              {state.snapshot.license?.status === 'active'
-                ? 'This wallet holds a license to sell physical prints of this design.'
-                : state.snapshot.license?.status === 'pending'
-                  ? 'This wallet opened an order that is not settled yet.'
-                  : 'This wallet holds no license for this design.'}
-            </h1>
-            <p className="hint">
-              Read from the MeshProof program at {new Date(state.readAt).toISOString().replace('T', ' ').slice(0, 19)} UTC.
-              No wallet is needed to check it.
-            </p>
-          </>
-        )}
-      </section>
+      {state.status === 'loading' && (
+        <section className="card receipt-wait">
+          <Spinner label="Reading the license from Solana Devnet…" />
+        </section>
+      )}
 
-      {state.status === 'ready' && (
+      {state.status === 'error' && (
+        <section className="card stack">
+          <Kicker>License receipt</Kicker>
+          <Notice tone="bad">{state.message}</Notice>
+          <p className="hint">Nothing is shown as confirmed until Solana Devnet answers.</p>
+          <button type="button" className="button" onClick={() => void load()}>
+            Try again
+          </button>
+        </section>
+      )}
+
+      {state.status === 'no-offer' && (
+        <section className="card stack">
+          <Kicker>License receipt</Kicker>
+          <Notice tone="bad">No MeshProof offer exists at this address on Solana Devnet.</Notice>
+          <p>
+            <Address value={offerKey.toBase58()} edge={0} copy />
+          </p>
+          <p>
+            <a className="button" href="#/">
+              Go to the verifier
+            </a>
+          </p>
+        </section>
+      )}
+
+      {ready && (
         <>
-          <section className="card">
-            <h2>License</h2>
-            <dl className="fields">
-              <Field label="Holder">
-                <Address value={walletKey.toBase58()} full />
-              </Field>
-              <Field label="Issued by">
-                <Address value={state.offer.issuer.toBase58()} full />
-              </Field>
-              <Field label="Status">
-                {state.snapshot.license?.status === 'active'
-                  ? `Active since slot ${state.snapshot.license.activatedSlot}`
-                  : state.snapshot.license?.status === 'pending'
-                    ? `Payment pending: ${usdc(state.snapshot.deposit ?? 0n)} of ${usdc(state.offer.price)} deposited`
-                    : 'No license account exists for this wallet and offer'}
-              </Field>
-              {state.snapshot.license?.status === 'active' && (
-                <Field label="Origin">
-                  {state.snapshot.license.origin === 'paid'
-                    ? `Paid: ${usdc(state.snapshot.license.paidAmount)} settled to the issuer by the program`
-                    : 'Manual grant: signed by the issuer, no payment'}
-                </Field>
-              )}
-              <Field label="License account">
-                <Address value={license.toBase58()} full />
-              </Field>
-              <Field label="Network">Solana Devnet · program <Address value={PROGRAM_ID.toBase58()} /></Field>
-            </dl>
-          </section>
+          <Certificate offer={ready.offer} snapshot={ready.snapshot} wallet={walletKey.toBase58()} readAt={ready.readAt} onReload={() => void load()} />
 
-          <section className="card">
-            <h2>Design and terms</h2>
-            <dl className="fields">
-              <Field label="Design">{modelName(state.offer.geometryDigest)}</Field>
-              <Field label="Offer">
-                <code>{state.offer.offerId}</code> · <Address value={state.offer.address.toBase58()} full />
-              </Field>
-              <Field label="File hash">
-                <Hash value={state.offer.rawSha256} label="file SHA-256" /> <span className="hint">SHA-256 of the registered file</span>
-              </Field>
-              <Field label="Geometry">
-                <Hash value={state.offer.geometryDigest} label="geometry fingerprint" />{' '}
-                <span className="hint">fingerprint v{state.offer.geometryVersion}</span>
-              </Field>
-              <Field label="Terms">
-                <TermsSummary offer={state.offer} />
-              </Field>
-              <Field label="Price">{usdc(state.offer.price)} (test USDC, Devnet)</Field>
-              <Field label="Registered">{dateTime(state.offer.createdAt)}</Field>
-            </dl>
-          </section>
-
-          <section className="card">
-            <h2>Transactions</h2>
+          <section className="card" aria-label="Transactions">
+            <header className="card-top">
+              <Kicker>On-chain timeline</Kicker>
+              <span className="tag">Solana Explorer · Devnet</span>
+            </header>
             {events.status === 'loading' && <Spinner label="Reading transactions…" />}
             {events.status === 'error' && (
               <Notice tone="warn">The transaction list could not be read right now. The license state above is unaffected.</Notice>
@@ -202,73 +354,130 @@ export function ReceiptPage({ offer, wallet }: { offer: string; wallet: string }
               <p className="hint">No transaction has touched a license account for this wallet and offer.</p>
             )}
             {events.status === 'ready' && events.events.length > 0 && (
-              <ol className="events">
-                {events.events.map((event) => (
-                  <li key={event.signature}>
-                    <span>
-                      <strong>{EVENT_LABEL[event.kind]}</strong>
-                      {event.failed && <span className="tag">failed</span>}
-                      <br />
-                      <span className="hint">
-                        {dateTime(event.blockTime)} · slot {event.slot}
-                        {event.feePayer && (
-                          <>
-                            {' '}
-                            · fee paid by <Address value={event.feePayer} />
-                          </>
-                        )}
+              <ol className="timeline">
+                {events.events.map((event, index) => {
+                  const text = describeEvent(event, ready.snapshot);
+                  return (
+                    <li key={event.signature} className={`timeline-item${event.failed ? ' timeline-failed' : ''}`}>
+                      <span className="timeline-node" aria-hidden="true">
+                        {event.failed ? <Icon name="cross" size={13} /> : index + 1}
                       </span>
-                    </span>
-                    <TxLink signature={event.signature} />
-                  </li>
-                ))}
+                      <div className="timeline-body">
+                        <strong>
+                          {text.title}
+                          {event.failed && <span className="tag">failed</span>}
+                        </strong>
+                        <p>{text.text}</p>
+                        <p className="timeline-time">
+                          {dateTime(event.blockTime)} · slot {event.slot}
+                        </p>
+                      </div>
+                      <TxLink signature={event.signature}>
+                        <span>View transaction</span>
+                      </TxLink>
+                    </li>
+                  );
+                })}
               </ol>
             )}
           </section>
 
-          <section className="card">
-            <h2>Check another wallet</h2>
-            <p className="hint">The answer belongs to one address. Another address can give a different result.</p>
-            <form
-              className="input-row"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (otherKey) {
-                  window.location.hash = `#/license/${offerKey.toBase58()}/${otherKey.toBase58()}`;
-                  setOther('');
-                }
-              }}
-            >
-              <label className="sr-only" htmlFor="other-wallet">
-                Wallet address
-              </label>
-              <input
-                id="other-wallet"
-                type="text"
-                autoComplete="off"
-                spellCheck={false}
-                placeholder="Paste a Solana wallet address"
-                value={other}
-                onChange={(event) => setOther(event.target.value)}
-                aria-invalid={other.trim().length > 0 && !otherKey}
-              />
-              <button type="submit" className="button" disabled={!otherKey}>
-                Check
-              </button>
-            </form>
+          <div className="receipt-columns">
+            <section className="card" aria-label="Verify another wallet">
+              <header className="card-top">
+                <Kicker>Verify another wallet</Kicker>
+              </header>
+              <p className="hint tight">The answer belongs to one address. Another address can give a different result.</p>
+              <form
+                className="input-row"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (otherKey) {
+                    window.location.hash = `#/license/${offerKey.toBase58()}/${otherKey.toBase58()}`;
+                    setOther('');
+                  }
+                }}
+              >
+                <label className="sr-only" htmlFor="other-wallet">
+                  Wallet address
+                </label>
+                <input
+                  id="other-wallet"
+                  type="text"
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="Paste a Solana wallet address"
+                  value={other}
+                  onChange={(event) => setOther(event.target.value)}
+                  aria-invalid={other.trim().length > 0 && !otherKey}
+                />
+                <button type="submit" className="button" disabled={!otherKey}>
+                  Check
+                </button>
+              </form>
+            </section>
+
+            <section className="card" aria-label="Share this receipt">
+              <header className="card-top">
+                <Kicker>Share this receipt</Kicker>
+              </header>
+              <p className="hint tight">Anyone with this link can check the license. No wallet is needed.</p>
+              <p className="share">
+                <code>{link}</code>
+                <CopyButton value={link} label="receipt link" />
+              </p>
+            </section>
+          </div>
+
+          <section className="card" aria-label="Details">
+            <Disclosure summary="Cryptographic details">
+              <dl className="fields">
+                <Field label="License account">
+                  <Address value={licenseAddress(offerKey, walletKey).toBase58()} edge={0} copy />
+                </Field>
+                <Field label="Offer account">
+                  <Address value={ready.offer.address.toBase58()} edge={0} copy />
+                </Field>
+                <Field label="File hash">
+                  <Hash value={ready.offer.rawSha256} label="registered file SHA-256" edge={0} />
+                </Field>
+                <Field label="Geometry">
+                  <Hash value={ready.offer.geometryDigest} label="geometry fingerprint" edge={0} />
+                </Field>
+                <Field label="Terms hash">
+                  <Hash value={ready.offer.termsHash} label="terms SHA-256" edge={0} />
+                </Field>
+                <Field label="Registered">{dateTime(ready.offer.createdAt)}</Field>
+                {ready.snapshot.license && (
+                  <Field label="Slots">
+                    opened {ready.snapshot.license.openedSlot.toString()}
+                    {ready.snapshot.license.status === 'active' && ` · activated ${ready.snapshot.license.activatedSlot.toString()}`}
+                  </Field>
+                )}
+              </dl>
+            </Disclosure>
           </section>
 
-          <section className="card">
-            <h2>What this receipt shows</h2>
-            <ul className="plain">
-              <li>Which wallet declared the design, which wallet issued the license and which wallet received it.</li>
-              <li>The exact file hash, geometry fingerprint, terms and price fixed in the offer.</li>
-              <li>It is not proof of intellectual-property ownership and does not link a wallet to a legal identity.</li>
-              <li>MeshProof does not monitor sales, count prints or protect files. Devnet assets have no monetary value.</li>
+          <section className="footnote" aria-label="What this receipt shows">
+            <Kicker>What this receipt shows</Kicker>
+            <ul className="shows">
+              <li className="shows-yes">
+                <Icon name="check" size={14} />
+                Which wallet declared the design, which wallet issued the license and which wallet holds it.
+              </li>
+              <li className="shows-no">
+                <Icon name="cross" size={14} />
+                It is not proof of intellectual-property ownership and does not link a wallet to a legal identity.
+              </li>
+              <li className="shows-yes">
+                <Icon name="check" size={14} />
+                The exact file hash, geometry fingerprint, terms and price fixed in the offer.
+              </li>
+              <li className="shows-no">
+                <Icon name="cross" size={14} />
+                MeshProof does not monitor sales, count prints or protect files. Devnet assets have no monetary value.
+              </li>
             </ul>
-            <p className="share">
-              <code>{link}</code> <CopyButton value={link} label="receipt link" />
-            </p>
           </section>
         </>
       )}

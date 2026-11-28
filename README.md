@@ -10,10 +10,14 @@ Built solo for the Dev3pack Global Hackathon 2026. **Everything runs on Solana D
 
 | | |
 |---|---|
-| ![Exact file](docs/screenshots/verify-exact-file.png) | ![Matching geometry](docs/screenshots/verify-matching-geometry.png) |
-| The registered file: equal SHA-256 | A re-exported copy: different hash, same geometry |
-| ![No match](docs/screenshots/verify-no-match.png) | ![Receipt](docs/screenshots/receipt-active-license.png) |
-| A look-alike with one hole moved 0.5 mm | Public receipt read from the program |
+| ![Registered file](docs/screenshots/01-registered-file.png) | ![Re-exported copy](docs/screenshots/02-re-exported-copy.png) |
+| **Registered file → Exact file.** The hashes are identical | **Re-exported copy → Matching geometry.** Every byte changed, the shape did not |
+| ![Look-alike](docs/screenshots/03-look-alike.png) | ![No license](docs/screenshots/04-no-license.png) |
+| **Look-alike → No match.** One hole moved 0.5 mm: no license exists for it | **No license for this wallet.** The commercial license and its price |
+| ![Active license](docs/screenshots/05-active-license.png) | ![Public receipt](docs/screenshots/06-public-receipt.png) |
+| **Active commercial license**, paid in test USDC through Pollar | **Public receipt**, read from the program with no wallet |
+
+Screenshots are taken from the running app against Solana Devnet. The wallet shown bought the demo license during a manual test.
 
 ## Status
 
@@ -70,7 +74,15 @@ Recorded end-to-end run on Devnet (offer `pollar-proof-1`, 1 test USDC):
 | Payment through Pollar | [`2YhtHsAJ…X6vj9v`](https://explorer.solana.com/tx/2YhtHsAJ4HM5rURr8ogW7bc2rB4Y2HTxUfRKGLfW4qG7RVq61U8uCpRVGg8S1zUmvQwBmA7MZbN7YtrgRYX6vj9v?cluster=devnet) |
 | Settle and activate | [`44YAb94a…2ixUy`](https://explorer.solana.com/tx/44YAb94a2dBxE7dGGBkgSG75uS3Em43wP1jc1x7PM57QnHrfmXXxJSZV9ng7yLJsRzhkLi42dno8mnucdrK2ixUy?cluster=devnet) |
 
-In the payment transaction the fee payer is a Pollar wallet, and the credit lands in the order's own deposit account. The test USDC came from Circle's faucet, not from a Pollar ramp.
+The same flow through the product interface (demo offer `mp01-bracket-v1`, 2 test USDC):
+
+| Step | Transaction |
+|---|---|
+| Open order | [`3rkmQDaN…wAQAdq`](https://explorer.solana.com/tx/3rkmQDaN3W1aRSoFXAizaKZgbzc31gvkgvFbhGHDpUfU9tA4bcmmEck5Rotv6ePeeW1JGU19aMZZnBqrCDwAQAdq?cluster=devnet) |
+| Payment through Pollar | [`9tkV32MW…Jb9kH`](https://explorer.solana.com/tx/9tkV32MWhxFkqbkghqNz1nJdWR1WZ8abzUzSHDDXJPvucqq1qHy5nkd5a1gfFcHMuaioUyPncUK1o52qrDJb9kH?cluster=devnet) |
+| Settle and activate | [`3RU2mr3D…vSkMSs2`](https://explorer.solana.com/tx/3RU2mr3D4wCPa85ZBzTzwNQWk1cuWxdtH7fXSAYzSieWZsrjbkWYBwpYTDnqF19JEXwvGpfBEKCmmD28WvSkMSs2?cluster=devnet) |
+
+In both payment transactions the fee payer is the same Pollar wallet, and the credit lands in the order's own deposit account. A receipt labels a deposit "paid through Pollar" only when its fee was paid by that wallet; any other deposit is shown as a plain deposit. The test USDC came from Circle's faucet, not from a Pollar ramp.
 
 ## The program
 
@@ -135,7 +147,9 @@ programs/meshproof/   Anchor program and LiteSVM tests
 app/                  React + TypeScript + Vite web app
 app/src/geometry/     STL reader, fingerprint v1, Web Worker
 app/src/chain/        Program client, purchase flow, error messages
+app/src/pages/        Verifier (entry) and public receipt
+app/src/components/   3D viewer, comparison strip, license card
 fixtures/             Example STL files and reference vectors
-scripts/              Fixture generator, offer registration, Devnet checks
+scripts/              Fixture generator, offer registration, Devnet checks, screenshot helper
 docs/                 Specification (Portuguese), progress log with evidence, screenshots
 ```

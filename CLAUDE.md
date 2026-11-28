@@ -61,8 +61,9 @@ programs/meshproof/     Programa Rust/Anchor (src/lib.rs) e testes LiteSVM (test
 app/                    Workspace npm da aplicação web (React + TS + Vite)
 app/src/geometry/       Leitor STL, fingerprint v1, Web Worker e testes
 app/src/chain/          Cliente do programa, fluxo de compra (caminho A), mensagens de erro
-app/src/pages/          VerifyPage (entrada) e ReceiptPage (comprovante público)
-app/src/components/     Viewer 3D, LicensePanel, OfferDetails, peças de UI
+app/src/pages/          VerifyPage (entrada), ReceiptPage (comprovante), UiPreview (só em dev)
+app/src/components/     Viewer 3D, ProofStrip, LicenseCard (view + container), terms, ui
+app/src/flow.tsx        Barra Verify file → Match design → License → Receipt
 app/src/wallet/         Sessão de carteira sobre o SDK da Pollar
 app/src/pollar-check/   Página interna da prova Pollar (#/pollar-check); preservar, não usar como UI final
 app/src/catalog.ts      Exemplos, nomes de modelos, termos e ofertas de teste ocultas
@@ -78,7 +79,11 @@ Anchor.toml, Cargo.toml, rust-toolchain.toml, package.json (workspaces), README.
 - Caminho de compra do release: **A** (abrir pedido → `sendPayment` da Pollar → `settle`). Provado na Devnet.
 - Oferta de demonstração: `mp01-bracket-v1` (2 USDC de teste), emissor = carteira de desenvolvimento.
 - Strings de estado da interface seguem a especificação: “Exact file”, “Matching geometry”, “Multiple registrations”, “No match”; “Active license”, “No license for this wallet”, “Payment pending”, “Unable to verify”.
-- Verificação visual: Chrome headless com perfil temporário (`--headless=new --screenshot`), sem tocar no perfil do João. Não há carteira nesse modo: compra só é testável pelo João.
+- Verificação visual: `node scripts/dev-screenshot.mjs <saida.png> <largura> <altura> <url> [script] [esperaMs]` (Chrome headless com perfil temporário, via DevTools; aceita script para clicar/rolar e reporta erros de console). Não há carteira nesse modo: compra só é testável pelo João.
+- `#/ui-preview` (só em `npm run dev`) mostra os estados do card de licença com DADOS DE EXEMPLO; nunca usar capturas dessa página como evidência.
+- Parâmetros de link: `?sample=<original|transformed|look-alike>` e `?wallet=<endereço>` (consulta de carteira).
+- Layout: alvo de gravação 1440–1512 px de largura e ~800 px de altura útil; FILE, MATCH e o CTA de LICENSE devem caber sem rolagem. Não usar `overflow` em `html/body` (quebra o `position: sticky` da coluna esquerda; usar `overflow-x: clip` no `body`).
+- O polish visual não pode alterar: programa Rust, PDAs, `app/src/geometry/`, `chain/purchase.ts`, `wallet/session.tsx`, oferta e termos on-chain.
 - SDK Pollar 0.12.0: o app do João é cobrado por créditos; não existe sponsor wallet para criar.
 
 ## Toolchain e comandos
