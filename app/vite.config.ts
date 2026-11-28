@@ -42,7 +42,12 @@ function devDiagnostics(): Plugin {
 }
 
 export default defineConfig({
+  // Relative asset paths: the build works at a domain root or under a sub-path.
+  base: './',
   plugins: [react(), devDiagnostics()],
   // The Pollar app allows http://localhost:5173 and http://127.0.0.1:5173.
-  server: { host: '127.0.0.1', port: 5173, strictPort: true },
+  // The example STL files are served from the repository's fixtures folder.
+  server: { host: '127.0.0.1', port: 5173, strictPort: true, fs: { allow: ['..'] } },
+  preview: { host: '127.0.0.1', port: 4173, strictPort: true },
+  worker: { format: 'es' },
 });

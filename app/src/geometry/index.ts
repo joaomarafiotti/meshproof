@@ -11,8 +11,10 @@ export {
   GEOMETRY_ALGORITHM,
   GEOMETRY_VERSION,
   GRID_SCALE,
+  analyzeStl,
   classifyMatch,
   fingerprintStl,
   type MatchKind,
+  type StlAnalysis,
   type StlFingerprint,
 } from './fingerprint.ts';

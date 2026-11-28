@@ -9,13 +9,62 @@ Registro vivo do estado do projeto. Só entram aqui resultados **observados**
 - **URL pública:** —
 - **Repositório público:** —
 
-## Estado atual (28/11/2026, 19h36 BRT)
+## Estado atual (28/11/2026, 20h05 BRT)
 
 | Prova | Estado | Resumo |
 |---|---|---|
 | D1 — Rust/Devnet | **PASS** | Programa implantado na Devnet, `register_offer` finalizada, conta lida por dois clientes independentes |
 | G1 — impressão geométrica | **PASS** (em Node; falta repetir no navegador/URL pública) | 32 testes; original, variantes e controle quase igual com hashes reais abaixo |
 | Pollar / compra | **PASS** (caminho A) | `sendPayment` do SDK 0.12.0 financiou o pedido e o programa ativou a licença; ver seção Pollar |
+
+## MVP — rodada 1 (28/11/2026, 20h05 BRT)
+
+Interface final iniciada em `app/src/` (a página interna de validação da Pollar
+continua disponível em `#/pollar-check`, fora da navegação).
+
+### Funciona e foi observado
+
+Verificado em Chrome headless contra a Devnet real (capturas em `docs/screenshots/`):
+
+- Abertura direta no verificador com a peça de exemplo carregada e visualização 3D.
+- Fingerprint no navegador, em Web Worker; o arquivo não é enviado.
+- Identificação por leitura das contas do programa (`getProgramAccounts` com
+  `memcmp`): `bracket-original.stl` → **Exact file**; `bracket-transformed.stl`
+  → **Matching geometry**; `bracket-near-identical.stl` → **No match**.
+- Oferta de demonstração `mp01-bracket-v1`, 2 USDC de teste, conta
+  `43foaFjb82dWCtfL8PxBr8c5VZLfTVJDevB5daBbvCDi`, assinatura
+  `5EMJk1cRT5z7apE5iyaKMaTqGnwBmDtBKiaFiEBoBZ187GGoSrWoowoqSNxnVqv8y7nxXAgv1rAaSZGMrLGqgC8t`.
+  Termos reais em `app/public/terms/meshproof-print-license-v1.txt`, SHA-256
+  `df16a84528dd0cdea35b3d952c6213f79370be87bb97bc3ee5dffb5c009885ba`; o app
+  recalcula o hash do texto e confere com o valor da oferta.
+- Comprovante público `#/license/<oferta>/<carteira>` sem carteira: a licença
+  real da prova Pollar aparece como **Active license**, com as três transações
+  rotuladas a partir dos logs do programa; outra carteira aparece como
+  **No license for this wallet**.
+- Build de produção (`vite build`) servido localmente: verificador e comprovante
+  funcionam. Numa origem não liberada na Pollar, o login fica indisponível e a
+  consulta continua funcionando.
+- Layout estreito (520 px) sem rolagem horizontal.
+- Testes: `npm test` 40 de 40; `npm run typecheck` sem erros; `cargo test` 18 de 18.
+
+### Implementado, ainda NÃO exercitado com carteira real nesta interface
+
+- Login pela Pollar na interface final.
+- Compra pelo caminho A na interface final (abrir pedido, pagar via Pollar,
+  ativar), com retomada a partir do estado on-chain, recuperação de depósito e
+  proteção contra pagamento repetido. O mesmo fluxo passou na página de
+  validação; a interface final usa o mesmo cliente.
+- Mensagens de recusa na carteira, saldo insuficiente e RPC indisponível
+  (testadas só por testes unitários das mensagens).
+
+### Fora desta rodada
+
+- Jornada de registro pelo designer e concessão manual na interface (o programa
+  já tem as instruções; hoje a oferta é registrada por script).
+- Exemplo de registros múltiplos por emissores diferentes (G2).
+- Deploy público, origem HTTPS na Pollar, vídeo.
+- As duas ofertas de teste de engenharia (`d1-smoke-1`, `pollar-proof-1`) ficam
+  fora da identificação de arquivos e são documentadas no README.
 
 ## Pollar — PASS no caminho A (28/11/2026, 19h34 BRT)
 
@@ -312,15 +361,15 @@ Terminais abertos antes da instalação precisam ser reabertos.
 | ID | Exercício | Estado | Evidência |
 |---|---|---|---|
 | D1 | Programa implantado e instrução executada | **Concluído** (28/11 17h56) | Ver seção D1 |
-| G1 | Arquivo exato, variantes e controle quase igual | Parcial: passa em Node; falta URL pública | Ver seção G1 |
+| G1 | Arquivo exato, variantes e controle quase igual | Parcial: passa em Node e no navegador local; falta URL pública | Ver seções G1 e MVP |
 | G2 | Arquivo inválido, pesado e registros concorrentes | Parcial: erros de entrada testados; dois emissores testados em LiteSVM; falta a interface | — |
 | L1 | Emissão manual | Parcial: `grant_manual` implantado e testado em LiteSVM; falta Devnet e recibo | — |
 | P1 | Pagamento real no caminho escolhido | Parcial: provado em `localhost`; falta a origem HTTPS pública | Ver seção Pollar |
 | P2 | Transação rejeitada ou saldo insuficiente | Parcial: LiteSVM; falta na interface | — |
 | P3 | Repetição e concorrência | Parcial: LiteSVM; falta na Devnet | — |
 | S1 | Contas trocadas ou não autorizadas | Coberto em LiteSVM (18 testes); nada na Devnet | — |
-| U1 | Entrada pública, retorno e falha de rede | Pendente | — |
-| R1 | Release reproduzível | Pendente | — |
+| U1 | Entrada pública, retorno e falha de rede | Parcial: verificador e recibo sem carteira em navegador limpo local; falta URL pública e teste de compra | Ver seção MVP |
+| R1 | Release reproduzível | Parcial: repo público, lockfiles, README; faltam URL e vídeo | — |
 
 ## Bloqueios e riscos conhecidos
 
@@ -358,3 +407,6 @@ Terminais abertos antes da instalação precisam ser reabertos.
 | 28/11 19h25 | Login SIWS pela Phantom em `localhost:5173` | Sessão verificada, carteira externa `AnSs…ep5i` |
 | 28/11 19h32–19h34 | A1 `open_order`, A2 `sendPayment` da Pollar, A3 `settle` | Três transações finalizadas; licença Active/Paid |
 | 28/11 19h35 | Leitura independente por RPC | Licença ativa, emissor com 1 USDC, controles sem licença |
+| 28/11 19h39 | Commit `4697b54` e push | Auditoria limpa; `main` sincronizado |
+| 28/11 19h40 | Oferta `mp01-bracket-v1` registrada | `43foaFjb…BbvCDi`, 2 USDC, termos reais |
+| 28/11 19h45–20h05 | MVP rodada 1: verificador, compra, comprovante, build | Capturas em `docs/screenshots/`; compra na interface final ainda não exercitada com carteira |

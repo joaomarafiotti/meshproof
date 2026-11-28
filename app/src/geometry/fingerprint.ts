@@ -45,6 +45,17 @@ export interface StlFingerprint {
 export type MatchKind = 'exact-file' | 'matching-geometry' | 'no-match';
 
 export async function fingerprintStl(bytes: Uint8Array): Promise<StlFingerprint> {
+  return (await analyzeStl(bytes)).fingerprint;
+}
+
+export interface StlAnalysis {
+  fingerprint: StlFingerprint;
+  /** Vertex positions as read from the file, nine values per triangle. */
+  positions: Float32Array;
+}
+
+/** Fingerprint plus the parsed positions, so a viewer need not parse again. */
+export async function analyzeStl(bytes: Uint8Array): Promise<StlAnalysis> {
   const parsed = parseStl(bytes);
   const { positions, triangleCount } = parsed;
 
@@ -104,13 +115,16 @@ export async function fingerprintStl(bytes: Uint8Array): Promise<StlFingerprint>
   const [rawSha256, geometryDigest] = await Promise.all([sha256Hex(bytes), sha256Hex(canonical)]);
 
   return {
-    algorithm: GEOMETRY_ALGORITHM,
-    rawSha256,
-    geometryDigest,
-    format: parsed.format,
-    triangleCount,
-    byteLength: bytes.byteLength,
-    bounds: { min, max, size },
+    fingerprint: {
+      algorithm: GEOMETRY_ALGORITHM,
+      rawSha256,
+      geometryDigest,
+      format: parsed.format,
+      triangleCount,
+      byteLength: bytes.byteLength,
+      bounds: { min, max, size },
+    },
+    positions,
   };
 }
 

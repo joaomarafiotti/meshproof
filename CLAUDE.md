@@ -57,14 +57,29 @@ Designer registra uma oferta imutável (Devnet); a gráfica identifica o STL, ad
 ## Estrutura do repositório
 
 ```
-programs/meshproof/   Programa Rust/Anchor (src/lib.rs) e testes LiteSVM (tests/)
-app/                  Workspace npm da aplicação web (React + TS + Vite, ainda sem UI)
-app/src/geometry/     Fingerprint geométrico v1 e leitor STL, com testes Vitest
-fixtures/             STLs originais do projeto e vectors.json (redistribuíveis)
-scripts/              Geração de fixtures, relatório G1 e scripts D1 de Devnet
-docs/                 SPECIFICATION.md, PROGRESS.md
-Anchor.toml, Cargo.toml, rust-toolchain.toml, package.json (workspaces)
+programs/meshproof/     Programa Rust/Anchor (src/lib.rs) e testes LiteSVM (tests/)
+app/                    Workspace npm da aplicação web (React + TS + Vite)
+app/src/geometry/       Leitor STL, fingerprint v1, Web Worker e testes
+app/src/chain/          Cliente do programa, fluxo de compra (caminho A), mensagens de erro
+app/src/pages/          VerifyPage (entrada) e ReceiptPage (comprovante público)
+app/src/components/     Viewer 3D, LicensePanel, OfferDetails, peças de UI
+app/src/wallet/         Sessão de carteira sobre o SDK da Pollar
+app/src/pollar-check/   Página interna da prova Pollar (#/pollar-check); preservar, não usar como UI final
+app/src/catalog.ts      Exemplos, nomes de modelos, termos e ofertas de teste ocultas
+app/public/terms/       Texto da licença; o hash está fixado na oferta, NÃO editar o arquivo
+fixtures/               STLs originais do projeto e vectors.json (redistribuíveis)
+scripts/                Fixtures, relatório G1, registro de ofertas, scripts D1
+docs/                   SPECIFICATION.md, PROGRESS.md, screenshots/
+Anchor.toml, Cargo.toml, rust-toolchain.toml, package.json (workspaces), README.md
 ```
+
+## Produto e demonstração
+
+- Caminho de compra do release: **A** (abrir pedido → `sendPayment` da Pollar → `settle`). Provado na Devnet.
+- Oferta de demonstração: `mp01-bracket-v1` (2 USDC de teste), emissor = carteira de desenvolvimento.
+- Strings de estado da interface seguem a especificação: “Exact file”, “Matching geometry”, “Multiple registrations”, “No match”; “Active license”, “No license for this wallet”, “Payment pending”, “Unable to verify”.
+- Verificação visual: Chrome headless com perfil temporário (`--headless=new --screenshot`), sem tocar no perfil do João. Não há carteira nesse modo: compra só é testável pelo João.
+- SDK Pollar 0.12.0: o app do João é cobrado por créditos; não existe sponsor wallet para criar.
 
 ## Toolchain e comandos
 
@@ -82,7 +97,9 @@ cargo test                            # testes LiteSVM (exigem anchor build ante
 npm test && npm run typecheck         # geometria
 node scripts/generate-fixtures.mjs    # regenera fixtures
 node scripts/g1-report.ts [--write]   # hashes reais e vectors.json
-node scripts/d1-register-offer.ts     # transação real de registro (confere genesis da Devnet)
+node scripts/register-offer.ts <id> <preço> [fixture] [termos]   # registra oferta na Devnet (confere genesis)
+npm run dev --workspace app           # http://localhost:5173 (origem liberada na Pollar)
+npm run build --workspace app         # build estático em app/dist
 node scripts/d1-read-offer.mjs <oferta> [assinatura]   # leitura independente por JSON-RPC
 ```
 

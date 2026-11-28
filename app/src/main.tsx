@@ -1,9 +1,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { PollarCheck } from './pollar-check/PollarCheck.tsx';
+import { App } from './App.tsx';
+import './styles.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <PollarCheck />
+    <App />
   </StrictMode>,
 );

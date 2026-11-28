@@ -1,0 +1,33 @@
+MeshProof Print License, version 1
+
+This license is granted by the issuer of a MeshProof offer to one license
+holder. Both are identified by Solana wallet addresses.
+
+1. Scope. The holder may manufacture physical 3D prints of the design version
+   identified by the offer, and may sell those physical prints, in any quantity.
+
+2. Non-exclusive. The issuer may grant the same permission to others.
+
+3. Not included. The holder may not redistribute, sell or publish the digital
+   file, in this or any other format. This license transfers no ownership of
+   the design.
+
+4. Personal to the holder. The permission belongs to the wallet address
+   recorded on-chain. It cannot be transferred through MeshProof.
+
+5. Design version. The license covers only the version whose file hash and
+   geometry fingerprint are recorded in the offer. A new version of the design
+   is a new offer and needs its own license.
+
+6. Price. The price shown in the offer is paid once. A payment that has been
+   settled to the issuer is not refundable through MeshProof.
+
+7. What the record shows. The on-chain record shows which wallet declared the
+   design, which wallet issued this license and which wallet received it. It is
+   not proof of intellectual-property ownership, and it does not link a wallet
+   to a legal identity. MeshProof does not monitor sales, count prints or apply
+   technical protection to files.
+
+8. Demonstration. This text accompanies a hackathon demonstration on Solana
+   Devnet. Payments use test assets with no monetary value. It is not legal
+   advice.
