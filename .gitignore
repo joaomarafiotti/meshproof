@@ -1,0 +1,98 @@
+# ---------------------------------------------------------------------------
+# Secrets and credentials — never commit
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+
+# Solana / Anchor keypairs (wallets and program keypairs)
+*-keypair.json
+*_keypair.json
+*keypair*.json
+id.json
+wallet.json
+deployer.json
+/keys/
+/keypairs/
+/wallets/
+/.keys/
+/secrets/
+
+# Generic key material
+*.pem
+*.key
+*.p12
+*.pfx
+*.seed
+*.mnemonic
+seed-phrase*
+mnemonic*
+
+# ---------------------------------------------------------------------------
+# Rust / Anchor / Solana build output
+# ---------------------------------------------------------------------------
+target/
+.anchor/
+test-ledger/
+**/*.rs.bk
+.bolt/
+
+# ---------------------------------------------------------------------------
+# Node / frontend
+# ---------------------------------------------------------------------------
+node_modules/
+dist/
+dist-ssr/
+build/
+out/
+.vite/
+.cache/
+.parcel-cache/
+coverage/
+*.tsbuildinfo
+.eslintcache
+
+# Lockfiles are intentionally NOT ignored (R1 requires a reproducible release):
+# keep package-lock.json and Cargo.lock in Git.
+
+# ---------------------------------------------------------------------------
+# Hosting / deploy tooling
+# ---------------------------------------------------------------------------
+.vercel/
+.netlify/
+.wrangler/
+.firebase/
+
+# ---------------------------------------------------------------------------
+# Logs and temp files
+# ---------------------------------------------------------------------------
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.tmp
+tmp/
+.tmp/
+
+# ---------------------------------------------------------------------------
+# OS / editor
+# ---------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+*.swo
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Claude Code local (per-machine) settings
+.claude/settings.local.json
+
+# ---------------------------------------------------------------------------
+# Demo recordings (large; published elsewhere)
+# ---------------------------------------------------------------------------
+*.mov
+*.mp4
+*.mkv
