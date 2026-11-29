@@ -8,6 +8,7 @@ Registro vivo do estado do projeto. Só entram aqui resultados **observados**
 - **Program ID (Devnet, implantado):** `H8A2WFQTKEtX3oEd8FzctaVzAH9kSUDVfpHBy5cf2uhW`
 - **URL pública:** https://joaomarafiotti.github.io/meshproof/ (GitHub Pages; no ar desde 28/11/2026 23h24 BRT)
 - **Repositório público:** https://github.com/joaomarafiotti/meshproof
+- **Vídeo de demonstração:** https://youtu.be/-iMffDecUfA (YouTube; publicado pelo João; 86 s e "não listado" segundo a página do vídeo, lida em 29/11/2026 02h00 BRT)
 
 ## Estado atual (28/11/2026, 20h35 BRT)
 
@@ -559,7 +560,7 @@ Terminais abertos antes da instalação precisam ser reabertos.
 | P3 | Repetição e concorrência | Parcial: LiteSVM; falta na Devnet | — |
 | S1 | Contas trocadas ou não autorizadas | Coberto em LiteSVM (18 testes); nada na Devnet | — |
 | U1 | Entrada pública, retorno e falha de rede | Parcial: na URL pública, verificador, upload local e recibo sem carteira em navegador limpo; recusa da carteira, timeout e retomada não exercitados com carteira | Ver seção Deploy público |
-| R1 | Release reproduzível | Parcial: repo público, lockfiles, README, CI, URL e licença MIT; **falta o vídeo** | — |
+| R1 | Release reproduzível | Repo público, lockfiles, README, CI, URL, licença MIT e vídeo publicado (29/11 02h00); falta o João enviar o formulário | Vídeo: https://youtu.be/-iMffDecUfA |
 
 ## Bloqueios e riscos conhecidos
 
@@ -613,3 +614,5 @@ Terminais abertos antes da instalação precisam ser reabertos.
 | 28/11 23h24 | Deploy no GitHub Pages (execução `46215612848`, disparada pelo João) | `build` e `deploy` com sucesso; URL pública no ar |
 | 28/11 23h30–23h34 | Validação da URL pública e da origem na Pollar | Exemplos, upload local, licença existente, comprovante e diálogo da Pollar OK; sem compra; um `429` do RPC em rajada |
 | 28/11 23h34 | README com URL pública e links de teste; licença MIT | — |
+| 28/11 23h35 | Commit `5605533` e push | Auditoria limpa (10 commits, 144 blobs); execução `46216514873`: `build` e `deploy` com sucesso; home e comprovante revalidados na URL pública |
+| 29/11 02h00 | Vídeo publicado pelo João; link no README | https://youtu.be/-iMffDecUfA responde no oEmbed do YouTube; página informa 86 s, não listado, não privado |

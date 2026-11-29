@@ -6,6 +6,10 @@ A print shop receives an STL outside the designer's own platform. Before printin
 
 MeshProof answers both from on-chain data. A designer registers an immutable offer on Solana. The shop identifies the file in the browser, buys the license with test USDC through Pollar, and gets a public receipt anyone can check without a wallet.
 
+**Demo video: [youtu.be/-iMffDecUfA](https://youtu.be/-iMffDecUfA)**
+
+<a href="https://youtu.be/-iMffDecUfA"><img src="https://img.youtube.com/vi/-iMffDecUfA/maxresdefault.jpg" alt="Watch the MeshProof demo video on YouTube" width="640"></a>
+
 **Live demo: [joaomarafiotti.github.io/meshproof](https://joaomarafiotti.github.io/meshproof/)** (no wallet needed to verify a file or open a receipt)
 
 Built solo for the Dev3pack Global Hackathon 2026. **Everything runs on Solana Devnet with test assets.**
@@ -29,7 +33,7 @@ Screenshots are taken from the running app against Solana Devnet. The wallet sho
 | Demo offer | `mp01-bracket-v1`, 2 test USDC: [`43foaFjb82dWCtfL8PxBr8c5VZLfTVJDevB5daBbvCDi`](https://explorer.solana.com/address/43foaFjb82dWCtfL8PxBr8c5VZLfTVJDevB5daBbvCDi?cluster=devnet) |
 | A real license to inspect | Holder [`AnSsFEfQ…WLgVep5i`](https://explorer.solana.com/address/AnSsFEfQJqCMZAbLyJYPnQ2NW84EgXz4FesaWLgVep5i?cluster=devnet), license account [`7yzA62ik…q8mzPJj`](https://explorer.solana.com/address/7yzA62ikgcY5XG71bzkuvVwsVdAzZEAuT3nJyq8mzPJj?cluster=devnet): active, paid 2 test USDC through Pollar. [Open its public receipt](https://joaomarafiotti.github.io/meshproof/#/license/43foaFjb82dWCtfL8PxBr8c5VZLfTVJDevB5daBbvCDi/AnSsFEfQJqCMZAbLyJYPnQ2NW84EgXz4FesaWLgVep5i) |
 | Live demo | [https://joaomarafiotti.github.io/meshproof/](https://joaomarafiotti.github.io/meshproof/) (GitHub Pages, HTTPS) |
-| Demo video | Not recorded yet |
+| Demo video | [https://youtu.be/-iMffDecUfA](https://youtu.be/-iMffDecUfA) (YouTube) |
 
 ## Try it
 
