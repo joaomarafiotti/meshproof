@@ -1,0 +1,83 @@
+# Builds the web app and publishes it to GitHub Pages.
+#
+# Requires, in the repository settings:
+#   - Pages > Build and deployment > Source: "GitHub Actions"
+#   - Secrets and variables > Actions > repository secret VITE_POLLAR_PUBLISHABLE_KEY
+#     (a Pollar *publishable* key, Test mode). It is public by design and ends up
+#     in the built JavaScript; it is kept out of the Git history on purpose.
+#
+# Solana Devnet only. Nothing here deploys or changes the on-chain program.
+name: Deploy web app to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.key.outputs.present }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm test
+
+      - run: npm run typecheck
+
+      # Without the key the build is still checked, but nothing is published:
+      # a site without sign-in and purchase must never replace the live one.
+      - name: Check the Pollar publishable key
+        id: key
+        env:
+          VITE_POLLAR_PUBLISHABLE_KEY: ${{ secrets.VITE_POLLAR_PUBLISHABLE_KEY }}
+        run: |
+          case "$VITE_POLLAR_PUBLISHABLE_KEY" in
+            "")
+              echo "::warning::Repository secret VITE_POLLAR_PUBLISHABLE_KEY is not set. The build is checked but NOT published."
+              echo "present=false" >> "$GITHUB_OUTPUT" ;;
+            pub_testnet_*)
+              echo "Pollar publishable key present (Test mode)."
+              echo "present=true" >> "$GITHUB_OUTPUT" ;;
+            *)
+              echo "::error::VITE_POLLAR_PUBLISHABLE_KEY is not a Test mode publishable key (expected pub_testnet_...)."
+              exit 1 ;;
+          esac
+
+      - name: Build
+        env:
+          VITE_POLLAR_PUBLISHABLE_KEY: ${{ secrets.VITE_POLLAR_PUBLISHABLE_KEY }}
+        run: npm run build --workspace app
+
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.key.outputs.present == 'true'
+        with:
+          path: app/dist
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

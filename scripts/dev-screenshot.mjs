@@ -48,6 +48,10 @@ try {
     if (message.id && pending.has(message.id)) {
       pending.get(message.id)(message);
       pending.delete(message.id);
+    } else if (message.method === 'Log.entryAdded' && message.params.entry.level === 'error') {
+      // Browser-level errors: failed requests, blocked cross-origin calls.
+      const entry = message.params.entry;
+      errors.push(`[${entry.source}] ${entry.text}${entry.url ? ` (${entry.url})` : ''}`.slice(0, 300));
     } else if (message.method === 'Runtime.exceptionThrown') {
       errors.push(message.params.exceptionDetails?.exception?.description ?? message.params.exceptionDetails?.text);
     } else if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
@@ -62,6 +66,7 @@ try {
     });
 
   await send('Runtime.enable');
+  await send('Log.enable');
   await send('Page.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: Number(width), height: Number(height), deviceScaleFactor: 1, mobile: false });
   await send('Page.navigate', { url });
