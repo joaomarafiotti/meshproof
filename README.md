@@ -25,6 +25,7 @@ Screenshots are taken from the running app against Solana Devnet. The wallet sho
 |---|---|
 | Program (Solana Devnet) | [`H8A2WFQTKEtX3oEd8FzctaVzAH9kSUDVfpHBy5cf2uhW`](https://explorer.solana.com/address/H8A2WFQTKEtX3oEd8FzctaVzAH9kSUDVfpHBy5cf2uhW?cluster=devnet) |
 | Demo offer | `mp01-bracket-v1`, 2 test USDC: [`43foaFjb82dWCtfL8PxBr8c5VZLfTVJDevB5daBbvCDi`](https://explorer.solana.com/address/43foaFjb82dWCtfL8PxBr8c5VZLfTVJDevB5daBbvCDi?cluster=devnet) |
+| A real license to inspect | Holder [`AnSsFEfQ…WLgVep5i`](https://explorer.solana.com/address/AnSsFEfQJqCMZAbLyJYPnQ2NW84EgXz4FesaWLgVep5i?cluster=devnet), license account [`7yzA62ik…q8mzPJj`](https://explorer.solana.com/address/7yzA62ikgcY5XG71bzkuvVwsVdAzZEAuT3nJyq8mzPJj?cluster=devnet): active, paid 2 test USDC through Pollar |
 | Public URL | Not published yet |
 | Demo video | Not recorded yet |
 
@@ -82,6 +83,8 @@ The same flow through the product interface (demo offer `mp01-bracket-v1`, 2 tes
 | Payment through Pollar | [`9tkV32MW…Jb9kH`](https://explorer.solana.com/tx/9tkV32MWhxFkqbkghqNz1nJdWR1WZ8abzUzSHDDXJPvucqq1qHy5nkd5a1gfFcHMuaioUyPncUK1o52qrDJb9kH?cluster=devnet) |
 | Settle and activate | [`3RU2mr3D…vSkMSs2`](https://explorer.solana.com/tx/3RU2mr3D4wCPa85ZBzTzwNQWk1cuWxdtH7fXSAYzSieWZsrjbkWYBwpYTDnqF19JEXwvGpfBEKCmmD28WvSkMSs2?cluster=devnet) |
 
+In the code: [`app/src/wallet/session.tsx`](app/src/wallet/session.tsx) wraps the Pollar provider (sign-in, `sendPayment`, `signSolanaTransaction`); [`app/src/chain/purchase.ts`](app/src/chain/purchase.ts) runs the three steps, resumes from the on-chain state and never repeats a payment; [`app/src/pollar-check/`](app/src/pollar-check/) is the internal page used for the first end-to-end proof.
+
 In both payment transactions the fee payer is the same Pollar wallet, and the credit lands in the order's own deposit account. A receipt labels a deposit "paid through Pollar" only when its fee was paid by that wallet; any other deposit is shown as a plain deposit. The license card applies the same check before it shows "USDC payment via Pollar". The test USDC came from Circle's faucet, not from a Pollar ramp.
 
 ## The program
@@ -103,6 +106,10 @@ Rust with Anchor 1.2.2, in [`programs/meshproof/src/lib.rs`](programs/meshproof/
 | `grant_manual` | Issuer | Activates without charge; never replaces a paid license and is refused while an order holds funds |
 
 The mint is fixed to Circle's Devnet USDC (`4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU`) and the classic SPL Token program. An issuer cannot buy its own offer.
+
+**Solana features used.** Program-derived addresses for offers and licenses; an associated token account owned by the license address as the order's escrow, which only the program can move; CPIs to the SPL Token and Associated Token programs written by hand to keep the binary small; settlement that anyone can trigger; `getProgramAccounts` with `memcmp` filters to find an offer by file hash or by fingerprint; program logs to rebuild the receipt timeline.
+
+**Tests.** 18 tests on LiteSVM ([`programs/meshproof/tests/`](programs/meshproof/tests/)): registration rules and two issuers registering the same file separately; settlement by anyone, with a second settlement paying nothing; partial and late deposits staying recoverable, by the holder only; substituted accounts rejected; the issuer unable to buy its own offer; the atomic purchase; manual grants never replacing a paid license or hiding a funded order.
 
 ## Run it
 
@@ -140,6 +147,10 @@ Every STL in [`fixtures/`](fixtures/) is an original part created for this proje
 - **Catalogue.** Two engineering test offers made by this project's own wallet while proving the deployment are left out of file identification; they remain on-chain.
 - **Devnet only.** Assets have no monetary value. A settled payment is not refundable through the program.
 
+## Built during the hackathon
+
+All code in this repository was written during the hackathon weekend; the first commit is dated 28 November 2026 and there is no pre-existing code. The planning document in [`docs/SPECIFICATION.md`](docs/SPECIFICATION.md) (Portuguese) was prepared by the author before coding started. Third-party code is limited to the open-source dependencies pinned in `package-lock.json` and `Cargo.lock`. AI coding tools were used, as the event rules allow.
+
 ## Repository
 
 ```
@@ -152,4 +163,5 @@ app/src/components/   3D viewer, comparison strip, license card
 fixtures/             Example STL files and reference vectors
 scripts/              Fixture generator, offer registration, Devnet checks, screenshot helper
 docs/                 Specification (Portuguese), progress log with evidence, screenshots
+.github/workflows/    Tests, build and GitHub Pages deployment
 ```

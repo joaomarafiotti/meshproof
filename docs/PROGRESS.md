@@ -6,8 +6,8 @@ Registro vivo do estado do projeto. Só entram aqui resultados **observados**
 - **Prazo:** 29/11/2026 04h00 BRT (07h00 UTC) · meta interna 03h00 BRT
 - **Modalidade de release:** caminho A provado; decisão final na revisão com o João
 - **Program ID (Devnet, implantado):** `H8A2WFQTKEtX3oEd8FzctaVzAH9kSUDVfpHBy5cf2uhW`
-- **URL pública:** —
-- **Repositório público:** —
+- **URL pública:** ainda não publicada (alvo: `https://joaomarafiotti.github.io/meshproof/`, aguarda duas configurações do João no GitHub)
+- **Repositório público:** https://github.com/joaomarafiotti/meshproof
 
 ## Estado atual (28/11/2026, 20h35 BRT)
 
@@ -16,6 +16,61 @@ Registro vivo do estado do projeto. Só entram aqui resultados **observados**
 | D1 — Rust/Devnet | **PASS** | Programa implantado na Devnet, `register_offer` finalizada, conta lida por dois clientes independentes |
 | G1 — impressão geométrica | **PASS** (em Node; falta repetir no navegador/URL pública) | 32 testes; original, variantes e controle quase igual com hashes reais abaixo |
 | Pollar / compra | **PASS** (caminho A) | `sendPayment` do SDK 0.12.0 financiou o pedido e o programa ativou a licença; ver seção Pollar |
+
+## Deploy público — preparado, ainda não publicado (28/11/2026, 22h39 BRT)
+
+**Hospedagem escolhida:** GitHub Pages, publicado por GitHub Actions a partir do
+próprio repositório público. Motivos: HTTPS, URL estável, nenhum serviço ou
+conta nova, nenhuma instalação. O build usa `base: './'` e rotas por hash, então
+funciona em subcaminho.
+
+**Chave publicável da Pollar:** entra no build por um *secret* do repositório
+(`VITE_POLLAR_PUBLISHABLE_KEY`), nunca pelo Git. Ela é pública por definição e
+fica dentro do JavaScript publicado; a lista de origens da Pollar é o controle.
+O workflow só aceita chave de Test mode (`pub_testnet_…`) e não publica nada se
+a chave faltar.
+
+Observado:
+
+| Ação | Resultado |
+|---|---|
+| Build em clone limpo do commit `a64d82b` (`npm ci`, testes, typecheck, build com a chave) | 40 de 40; build com 10 arquivos, 2,14 MB; a chave aparece em 1 arquivo JS, como esperado |
+| Build servido localmente sob `/meshproof/` (simulando o Pages), Chrome headless | Três exemplos, licença existente (“USDC payment via Pollar”) e comprovante leram a Devnet; sem erros de página |
+| Push de `6485567` (workflow) | Execução `46211874798` no GitHub: `build` com sucesso (instalação, testes, typecheck, build); `deploy` pulado porque o secret não existe |
+| `https://joaomarafiotti.github.io/meshproof/` | 404: Pages ainda não habilitado (`has_pages: false`) |
+
+**Pendente do João (não tenho `gh` nem credencial de API):**
+
+1. GitHub → Settings → Pages → Source: “GitHub Actions”.
+2. GitHub → Settings → Secrets and variables → Actions → secret `VITE_POLLAR_PUBLISHABLE_KEY`.
+3. Actions → “Deploy web app to GitHub Pages” → Run workflow.
+4. Pollar → Developers → Websites → Allowed origins: `https://joaomarafiotti.github.io`.
+
+Só depois disso a URL pública pode ser validada e escrita no README.
+
+### Requisitos do hackathon lidos no FAQ público (28/11/2026)
+
+Fonte: `https://hack.dev3pack.xyz/faq`, lido com navegador headless.
+
+- Formulário em 5 passos: projeto (nome, frase, categoria opcional, endereço do
+  contrato, hub, descrição); imagens; links e vídeo (vídeo, repositório, link
+  ao vivo); equipe; revisão.
+- Vídeo com menos de 3 minutos, estrito; demo real; link público.
+- Código aberto obrigatório. **O repositório ainda não tem arquivo `LICENSE`.**
+- Devnet é aceita. Solo é permitido. Ferramentas de IA são permitidas.
+- Código pré-existente deve ser declarado no README (feito).
+- Sinais de julgamento: elegibilidade, clareza de produto, impacto real,
+  qualidade da demo, deploy, qualidade do repositório, profundidade em
+  Solana/SDK. Etapa 2: inspeção de código e verificação da demo ao vivo.
+- Prazo: domingo, 29/11/2026; hora exata só no dashboard.
+- **Não encontrado em página pública:** requisitos específicos do prêmio da
+  Pollar. Estão no dashboard do participante, que exige login.
+
+Conferido na Devnet nesta revisão (JSON-RPC, `finalized`): programa executável;
+oferta `mp01-bracket-v1` com preço 2.000.000; as duas licenças ativas e pagas;
+as seis transações citadas no README finalizadas e sem erro; todos os links de
+Explorer com `?cluster=devnet`; Program ID idêntico em `lib.rs`, `Anchor.toml`,
+`config.ts`, IDL, `.env.example` e README.
 
 ## Polish final para a demo (28/11/2026, 22h20 BRT)
 
@@ -474,7 +529,7 @@ Terminais abertos antes da instalação precisam ser reabertos.
 | P3 | Repetição e concorrência | Parcial: LiteSVM; falta na Devnet | — |
 | S1 | Contas trocadas ou não autorizadas | Coberto em LiteSVM (18 testes); nada na Devnet | — |
 | U1 | Entrada pública, retorno e falha de rede | Parcial: verificador e recibo sem carteira em navegador limpo local; falta URL pública e teste de compra | Ver seção MVP |
-| R1 | Release reproduzível | Parcial: repo público, lockfiles, README; faltam URL e vídeo | — |
+| R1 | Release reproduzível | Parcial: repo público, lockfiles, README, CI no GitHub; faltam URL, vídeo e `LICENSE` | — |
 
 ## Bloqueios e riscos conhecidos
 
@@ -484,7 +539,9 @@ Terminais abertos antes da instalação precisam ser reabertos.
 - Pollar: a origem HTTPS pública precisa ser liberada no dashboard pelo João antes do teste final.
 - O titular precisa de SOL de Devnet para abrir o pedido e liquidar; a Pollar só patrocina o pagamento.
 - Carteira de navegador com duas contas (designer e gráfica) depende do João.
-- Publicação: sem `gh` e sem chave SSH configurada; hospedagem HTTPS ainda não escolhida.
+- Publicação: GitHub Pages por Actions; sem `gh`, habilitar Pages e criar o secret dependem do João.
+- Sem arquivo `LICENSE`: o FAQ do evento exige código aberto; a escolha da licença é do João.
+- Requisitos do prêmio da Pollar não lidos (dashboard com login); conferir antes de enviar.
 
 ## Registro
 
@@ -520,3 +577,6 @@ Terminais abertos antes da instalação precisam ser reabertos.
 | 28/11 20h09–20h35 | Polish de UI/UX (frontend) | Testes, typecheck e build passam; compra na interface nova aguarda validação manual |
 | 28/11 20h34 | Commit `07267b4` e push | Auditoria limpa; `main` sincronizado |
 | 28/11 22h03–22h20 | Polish final para a demo (frontend) | Testes, typecheck, build e `cargo test` passam; aprovado pelo João sem nova compra manual (risco residual aceito) |
+| 28/11 22h33 | Commit `a64d82b` e push | Auditoria limpa (7 commits, 135 blobs, 0 ocorrências de chave); `main` sincronizado |
+| 28/11 22h35 | Commit `6485567` (workflow do Pages) e push | Execução `46211874798`: build verde, deploy pulado (sem secret) |
+| 28/11 22h39 | Revisão para o hackathon | Estado on-chain e links do README conferidos; README ampliado; pendências listadas acima |
