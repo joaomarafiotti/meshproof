@@ -74,7 +74,7 @@ function verdictText(verdict: Verdict, count: number): string {
     case 'exact-file':
       return 'This is the registered file, byte for byte.';
     case 'matching-geometry':
-      return 'A different file with the same registered shape (compatible geometry v1).';
+      return 'A different file with the same registered shape, so the design’s license still applies.';
     case 'multiple':
       return `${count} registrations match this file. Choose one. MeshProof does not decide who the author is.`;
     case 'no-match':
@@ -398,15 +398,12 @@ export function VerifyPage() {
               <div className="file-row">
                 <p className="file-name">{file.name}</p>
                 <p className="file-meta">
-                  {fingerprint.format === 'binary' ? 'Binary' : 'ASCII'} STL · {fileSize(fingerprint.byteLength)} ·{' '}
-                  {fingerprint.triangleCount.toLocaleString('en-US')} triangles
+                  {fingerprint.format === 'binary' ? 'Binary' : 'ASCII'} STL · {fileSize(fingerprint.byteLength)}
                 </p>
               </div>
               <p className="file-local">
-                <Icon name="lock" size={13} />
-                Fingerprinted on this device in{' '}
-                {analysis.elapsedMs < 1 ? 'under 1' : analysis.elapsedMs < 10 ? analysis.elapsedMs.toFixed(1) : Math.round(analysis.elapsedMs)} ms
-                · never uploaded
+                <Icon name="lock" size={14} />
+                Analyzed locally in your browser · never uploaded
               </p>
               <DisclosurePanel state={fileDetails}>
                 <dl className="fields">
@@ -416,8 +413,13 @@ export function VerifyPage() {
                   <Field label="Geometry">
                     <Hash value={fingerprint.geometryDigest} label="geometry fingerprint" /> <span className="muted">fingerprint v1</span>
                   </Field>
-                  <Field label="Size">
-                    {dimensions(fingerprint.bounds.size)} <span className="muted">file units (STL stores no unit)</span>
+                  <Field label="Mesh">
+                    {fingerprint.triangleCount.toLocaleString('en-US')} triangles · {dimensions(fingerprint.bounds.size)}{' '}
+                    <span className="muted">file units (STL stores no unit)</span>
+                  </Field>
+                  <Field label="Computed">
+                    on this device, in{' '}
+                    {analysis.elapsedMs < 1 ? 'under 1' : analysis.elapsedMs < 10 ? analysis.elapsedMs.toFixed(1) : Math.round(analysis.elapsedMs)} ms
                   </Field>
                 </dl>
               </DisclosurePanel>

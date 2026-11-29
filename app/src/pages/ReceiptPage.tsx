@@ -2,7 +2,7 @@
 // can be sent to a client or a marketplace. It needs no wallet and no sign-in:
 // everything shown is read from Solana Devnet when the page opens.
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { POLLAR_FEE_PAYERS, TERMS } from '../catalog.ts';
+import { TERMS, isPollarFeePayer } from '../catalog.ts';
 import { connection } from '../chain/connection.ts';
 import { explainError } from '../chain/errors.ts';
 import {
@@ -13,6 +13,7 @@ import {
   type OfferAccount,
   type OrderSnapshot,
 } from '../chain/meshproof.ts';
+import { depositedThroughPollar } from '../chain/usePollarPayment.ts';
 import { TermsLine, modelName, useTermsCheck } from '../components/terms.tsx';
 import { Address, CopyButton, Disclosure, Field, Hash, Icon, Kicker, Notice, Spinner, TxLink, type IconName, type Tone } from '../components/ui.tsx';
 import { PROGRAM_ID, licenseAddress } from '../config.ts';
@@ -66,7 +67,7 @@ function describeEvent(event: LicenseEvent, snapshot: OrderSnapshot): { title: s
     case 'deposit': {
       const amount = event.amount !== null ? usdc(event.amount) : 'USDC';
       // "Through Pollar" is stated only when the fee was paid by a Pollar wallet.
-      return event.feePayer && POLLAR_FEE_PAYERS.has(event.feePayer)
+      return isPollarFeePayer(event.feePayer)
         ? {
             title: 'USDC paid through Pollar',
             text: `${amount} reached the order’s deposit account. Pollar built and submitted the payment and paid its network fee.`,
@@ -100,19 +101,21 @@ function Certificate({
   snapshot,
   wallet,
   readAt,
+  throughPollar,
   onReload,
 }: {
   offer: OfferAccount;
   snapshot: OrderSnapshot;
   wallet: string;
   readAt: number;
+  /** Set once the timeline was read and shows a deposit sent through Pollar. */
+  throughPollar: boolean;
   onReload: () => void;
 }) {
   const standing = standingOf(snapshot);
   const termsCheck = useTermsCheck(offer.termsHash);
   const terms = TERMS[offer.termsHash];
   const license = snapshot.license;
-  const account = licenseAddress(offer.address, parseAddress(wallet)!).toBase58();
 
   return (
     <article className={`certificate tone-${standing.tone}`}>
@@ -123,7 +126,7 @@ function Certificate({
 
       <div className="cert-main">
         <span className="cert-seal" aria-hidden="true">
-          <svg viewBox="0 0 48 48" width="68" height="68" fill="none">
+          <svg viewBox="0 0 48 48" width="60" height="60" fill="none">
             <path className="seal-ring" d="M24 3.5l17.8 10.25v20.5L24 44.5 6.2 34.25v-20.5L24 3.5z" />
             {standing.tone === 'good' ? (
               <path className="seal-check" d="M15.5 24.5l6 6 11.5-13" />
@@ -193,13 +196,23 @@ function Certificate({
                 ? `${usdc(snapshot.deposit ?? 0n)} of ${usdc(offer.price)} deposited`
                 : `Price ${usdc(offer.price)}`}
             <span className="cert-sub">
-              {license?.status === 'active'
-                ? license.origin === 'paid'
-                  ? 'Settled to the designer by the program'
-                  : 'Granted by the designer'
-                : license
-                  ? 'Not settled yet'
-                  : 'Nothing paid by this wallet'}
+              {license?.status === 'active' ? (
+                license.origin === 'paid' ? (
+                  throughPollar ? (
+                    <>
+                      Paid through <strong>Pollar</strong> · settled to the designer by the program
+                    </>
+                  ) : (
+                    'Settled to the designer by the program'
+                  )
+                ) : (
+                  'Granted by the designer'
+                )
+              ) : license ? (
+                'Not settled yet'
+              ) : (
+                'Nothing paid by this wallet'
+              )}
             </span>
           </dd>
         </div>
@@ -217,13 +230,13 @@ function Certificate({
       <footer className="cert-verify">
         <span className="cert-verified">
           <Icon name="check" size={15} />
-          Verified live against the MeshProof program · read {new Date(readAt).toISOString().replace('T', ' ').slice(0, 19)} UTC
+          Verified live against the MeshProof program on Solana Devnet
+        </span>
+        <span className="cert-read">
+          read {new Date(readAt).toISOString().replace('T', ' ').slice(0, 19)} UTC
           <button type="button" className="link-button" onClick={onReload}>
             Read again
           </button>
-        </span>
-        <span className="cert-id">
-          License account <code>{account}</code>
         </span>
       </footer>
     </article>
@@ -339,7 +352,14 @@ export function ReceiptPage({ offer, wallet }: { offer: string; wallet: string }
 
       {ready && (
         <>
-          <Certificate offer={ready.offer} snapshot={ready.snapshot} wallet={walletKey.toBase58()} readAt={ready.readAt} onReload={() => void load()} />
+          <Certificate
+            offer={ready.offer}
+            snapshot={ready.snapshot}
+            wallet={walletKey.toBase58()}
+            readAt={ready.readAt}
+            throughPollar={events.status === 'ready' && depositedThroughPollar(events.events)}
+            onReload={() => void load()}
+          />
 
           <section className="card" aria-label="Transactions">
             <header className="card-top">
@@ -368,13 +388,15 @@ export function ReceiptPage({ offer, wallet }: { offer: string; wallet: string }
                           {event.failed && <span className="tag">failed</span>}
                         </strong>
                         <p>{text.text}</p>
-                        <p className="timeline-time">
-                          {dateTime(event.blockTime)} · slot {event.slot}
-                        </p>
                       </div>
-                      <TxLink signature={event.signature}>
-                        <span>View transaction</span>
-                      </TxLink>
+                      <div className="timeline-side">
+                        <TxLink signature={event.signature}>
+                          <span>View transaction</span>
+                        </TxLink>
+                        <span className="timeline-time" title={`Slot ${event.slot}`}>
+                          {dateTime(event.blockTime)}
+                        </span>
+                      </div>
                     </li>
                   );
                 })}

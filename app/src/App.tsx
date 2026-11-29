@@ -82,7 +82,7 @@ function Shell({ parts }: { parts: string[] }) {
       </main>
 
       <footer className="statusbar">
-        <span>Hackathon demo on Solana Devnet · test assets, no monetary value · not legal advice</span>
+        <span className="statusbar-side">Hackathon demo · Solana Devnet · test assets with no monetary value</span>
         <span className="statusbar-mid">A registration is a declaration by a wallet, not proof of authorship</span>
         <span>
           Program <Address value={PROGRAM_ID.toBase58()} edge={4} tag={false} /> ·{' '}

@@ -4,13 +4,14 @@
 // `LicenseCardView` only draws the state it is given. `LicenseCard` connects
 // it to the wallet session and to the on-chain purchase flow (path A: open
 // order → USDC payment through Pollar → settlement by the program).
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { TERMS } from '../catalog.ts';
 import { connection } from '../chain/connection.ts';
 import { explainError, UserFacingError } from '../chain/errors.ts';
 import type { OfferAccount, OrderSnapshot } from '../chain/meshproof.ts';
 import { continuePurchase, nextStep, recoverDeposit, type PurchaseProgress, type PurchaseStep } from '../chain/purchase.ts';
 import { useOrderSnapshot } from '../chain/useOrderSnapshot.ts';
+import { usePollarPayment } from '../chain/usePollarPayment.ts';
 import { parseAddress, shortAddress, sol, usdc, usdcAmount } from '../format.ts';
 import { receiptHref } from '../routes.ts';
 import { useSession } from '../wallet/session.tsx';
@@ -49,6 +50,13 @@ export interface LicenseCardViewProps {
   snapshot: OrderSnapshot | null;
   progress: PurchaseProgress | null;
   notice: CardNotice | null;
+  /**
+   * For an active, paid license: whether its USDC arrived through Pollar
+   * (true), did not (false), or is still being read (null).
+   */
+  pollarPayment: boolean | null;
+  /** The purchase completed a moment ago, in this session. */
+  fresh: boolean;
   signIn: SignInState;
   lookup: { value: string; valid: boolean; onChange: (value: string) => void };
   onBuy: () => void;
@@ -57,18 +65,33 @@ export interface LicenseCardViewProps {
   rootRef?: RefObject<HTMLElement | null>;
 }
 
-const TRACK: { id: PurchaseStep; title: string; detail: string }[] = [
-  { id: 'open', title: 'Order', detail: 'signed by your wallet' },
-  { id: 'pay', title: 'USDC payment', detail: 'via Pollar' },
-  { id: 'settle', title: 'Activation', detail: 'designer paid on Solana' },
-];
-
 /** One purchase, three on-chain steps, drawn as a single progress line. */
-function PurchaseTrack({ next, working }: { next: PurchaseStep | null; working: boolean }) {
-  const position = next === null ? TRACK.length : TRACK.findIndex((item) => item.id === next);
+function PurchaseTrack({ next, working, price }: { next: PurchaseStep | null; working: boolean; price: bigint }) {
+  const steps: { id: PurchaseStep; title: string; detail: ReactNode }[] = [
+    { id: 'open', title: 'Open order', detail: 'signed by your wallet' },
+    {
+      id: 'pay',
+      title: `Pay ${usdc(price)}`,
+      detail: (
+        <>
+          through <b>Pollar</b>
+        </>
+      ),
+    },
+    {
+      id: 'settle',
+      title: 'Activate license',
+      detail: (
+        <>
+          settled on <b>Solana</b>
+        </>
+      ),
+    },
+  ];
+  const position = next === null ? steps.length : steps.findIndex((item) => item.id === next);
   return (
     <ol className="track" aria-label="Purchase progress">
-      {TRACK.map((item, index) => {
+      {steps.map((item, index) => {
         const state = index < position ? 'done' : index === position ? (working ? 'working' : 'next') : 'todo';
         return (
           <li key={item.id} className={`track-step track-${state}`} aria-current={state === 'working' || state === 'next' ? 'step' : undefined}>
@@ -91,19 +114,19 @@ function PurchaseTrack({ next, working }: { next: PurchaseStep | null; working: 
 function PoweredBy() {
   return (
     <p className="powered">
-      <span className="rail">
-        <Icon name="arrow" size={12} />
-        USDC payment via <strong>Pollar</strong>
+      <span className="rail rail-pollar">
+        <Icon name="bolt" size={13} />
+        Payment powered by <strong>Pollar</strong>
       </span>
       <span className="rail">
-        <Icon name="link" size={12} />
+        <Icon name="link" size={13} />
         Settled on <strong>Solana</strong> Devnet
       </span>
     </p>
   );
 }
 
-function SignInCta({ signIn, label }: { signIn: SignInState; label: string }) {
+function SignInCta({ signIn, label, after }: { signIn: SignInState; label: string; after?: ReactNode }) {
   if (!signIn.configured) {
     return <p className="hint">Wallet sign-in is not configured in this build. Checking licenses still works.</p>;
   }
@@ -124,6 +147,7 @@ function SignInCta({ signIn, label }: { signIn: SignInState; label: string }) {
         <Icon name="wallet" size={16} />
         {signIn.status === 'loading' ? 'Preparing sign-in…' : label}
       </button>
+      {after}
       {signIn.status === 'error' && <p className="hint">Sign-in is unavailable right now. Checking licenses still works.</p>}
       {signIn.status === 'ready' && signIn.walletsDetected === 0 && (
         <p className="hint">No Solana wallet extension was detected in this browser.</p>
@@ -210,7 +234,11 @@ export function LicenseCardView(p: LicenseCardViewProps) {
   );
 
   return (
-    <section ref={p.rootRef} className={`card license-card${active && !failed ? ' license-active' : ''}`} aria-label="License">
+    <section
+      ref={p.rootRef}
+      className={`card license-card${active && !failed ? ' license-active' : ''}${active && !failed && p.fresh ? ' license-fresh' : ''}`}
+      aria-label="License"
+    >
       <header className="card-top">
         <Kicker>License</Kicker>
         <span className="card-top-right">
@@ -254,6 +282,25 @@ export function LicenseCardView(p: LicenseCardViewProps) {
                   <Icon name="check" size={14} />
                   Paid {usdc(license.paidAmount)}
                 </li>
+                {/* Stated only once the payment was seen to go through Pollar. */}
+                {p.pollarPayment === true ? (
+                  <li className="fact-pollar">
+                    <Icon name="check" size={14} />
+                    <span>
+                      USDC payment via <strong>Pollar</strong>
+                    </span>
+                  </li>
+                ) : p.pollarPayment === null ? (
+                  <li className="fact-wait">
+                    <Icon name="pending" size={14} />
+                    Reading the payment…
+                  </li>
+                ) : (
+                  <li>
+                    <Icon name="check" size={14} />
+                    Test USDC on Devnet
+                  </li>
+                )}
                 <li>
                   <Icon name="check" size={14} />
                   Settled to designer
@@ -280,8 +327,8 @@ export function LicenseCardView(p: LicenseCardViewProps) {
             Open public receipt
             <Icon name="arrow" size={16} />
           </a>
+          <p className="next-hint">A public page anyone can verify · no wallet needed</p>
           {notice}
-          {license.origin === 'paid' && <PoweredBy />}
           {p.ownWallet && deposit > 0n && (
             <button type="button" className="button button-quiet" disabled={busy} onClick={p.onRecover}>
               Recover extra deposit ({usdc(deposit)})
@@ -355,7 +402,7 @@ export function LicenseCardView(p: LicenseCardViewProps) {
             </div>
           </dl>
 
-          {(license || busy) && p.ownWallet && <PurchaseTrack next={step} working={busy} />}
+          {(license || busy) && p.ownWallet && <PurchaseTrack next={step} working={busy} price={offer.price} />}
 
           {license && !busy && (
             <p className="deposit-line">
@@ -370,16 +417,12 @@ export function LicenseCardView(p: LicenseCardViewProps) {
 
           {wallet && !snapshot && <Spinner label="Reading the license from Solana Devnet…" />}
 
-          {wallet && snapshot && !p.ownWallet && (
+          {wallet && snapshot && !p.ownWallet && p.sessionAddress && (
             <p className="hint">
-              Checked address.{' '}
-              {p.sessionAddress ? (
-                <button type="button" className="link-button" onClick={() => p.lookup.onChange('')}>
-                  Use my wallet
-                </button>
-              ) : (
-                'Sign in with that wallet to buy.'
-              )}
+              This is a checked address, not your wallet.{' '}
+              <button type="button" className="link-button" onClick={() => p.lookup.onChange('')}>
+                Use my wallet
+              </button>
             </p>
           )}
 
@@ -427,24 +470,30 @@ export function LicenseCardView(p: LicenseCardViewProps) {
                   'Continue purchase · activate license'
                 )}
               </button>
+              {p.progress && (
+                <p className="progress-line" role="status">
+                  {p.progress.message}
+                </p>
+              )}
               {deposit > 0n && !busy && (
                 <button type="button" className="button button-quiet button-block" onClick={p.onRecover}>
                   Take the deposit back ({usdc(deposit)})
                 </button>
               )}
+              <PoweredBy />
             </div>
           )}
 
-          {!p.sessionAddress && <SignInCta signIn={p.signIn} label={`Sign in to buy · ${usdc(offer.price)}`} />}
+          {!p.sessionAddress && <SignInCta signIn={p.signIn} label={`Sign in to buy · ${usdc(offer.price)}`} after={<PoweredBy />} />}
 
-          {p.progress && (
+          {!canBuy && p.progress && (
             <p className="progress-line" role="status">
               {p.progress.message}
             </p>
           )}
           {notice}
 
-          <PoweredBy />
+          {!canBuy && p.sessionAddress && <PoweredBy />}
         </div>
       )}
 
@@ -476,11 +525,17 @@ export function LicenseCard({
   const { state, refresh } = useOrderSnapshot(offer.address, wallet);
   const [progress, setProgress] = useState<PurchaseProgress | null>(null);
   const [notice, setNotice] = useState<CardNotice | null>(null);
+  const [fresh, setFresh] = useState(false);
+  // True once this session sent the payment through the Pollar SDK and the
+  // same run ended with an active license.
+  const [paidHere, setPaidHere] = useState(false);
   const termsCheck = useTermsCheck(offer.termsHash);
   const root = useRef<HTMLElement | null>(null);
 
   const walletText = wallet?.toBase58() ?? null;
   const snapshot = state.status === 'ready' ? state.snapshot : null;
+  // Same evidence as the receipt: the fee payer of the deposit transaction.
+  const verifiedPollar = usePollarPayment(snapshot?.license ?? null);
 
   const standing: LicenseStanding =
     !wallet || !snapshot ? 'unknown' : snapshot.license?.status === 'active' ? 'active' : snapshot.license ? 'pending' : 'none';
@@ -499,16 +554,23 @@ export function LicenseCard({
   const run = async (action: 'buy' | 'recover') => {
     if (!sessionKey) return;
     setNotice(null);
+    let payStep = false;
+    const report = (next: PurchaseProgress) => {
+      if (next.step === 'pay') payStep = true;
+      setProgress(next);
+    };
     try {
       const result =
         action === 'buy'
-          ? await continuePurchase(connection, session, offer, sessionKey, setProgress)
-          : await recoverDeposit(connection, session, offer, sessionKey, setProgress);
+          ? await continuePurchase(connection, session, offer, sessionKey, report)
+          : await recoverDeposit(connection, session, offer, sessionKey, report);
       if (action === 'recover') {
         setNotice({ tone: 'good', text: 'The deposit was returned to your wallet.' });
       } else if (result.license?.status !== 'active') {
         setNotice({ tone: 'warn', text: 'The purchase is not complete yet. Continue when you are ready.' });
       } else {
+        setFresh(true);
+        if (payStep) setPaidHere(true);
         window.setTimeout(reveal, 350);
       }
     } catch (error) {
@@ -536,6 +598,8 @@ export function LicenseCard({
       snapshot={snapshot}
       progress={progress}
       notice={notice}
+      pollarPayment={paidHere && ownWallet ? true : verifiedPollar}
+      fresh={fresh && ownWallet}
       signIn={{
         configured: session.configured,
         status: session.status,

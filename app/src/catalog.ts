@@ -40,7 +40,7 @@ export const SAMPLES: Sample[] = [
     label: 'Look-alike',
     caption: 'Hole moved 0.5 mm',
     fileName: 'bracket-near-identical.stl',
-    note: 'Same outline, but one mounting hole sits 0.5 mm away.',
+    note: 'One mounting hole moved 0.5 mm, so the fingerprint is different.',
     url: lookAlikeUrl,
   },
 ];
@@ -103,5 +103,8 @@ export const KNOWN_WALLETS: Record<string, string> = {
  * labelled "paid through Pollar" on receipts; any other deposit is not.
  */
 export const POLLAR_FEE_PAYERS = new Set<string>(['3Ge1hbRke3qr6zo5JhZALwGRUR1mVDUr185QavaFAHmF']);
+
+/** True when a transaction's fee payer is one of the observed Pollar wallets. */
+export const isPollarFeePayer = (feePayer: string | null): boolean => feePayer !== null && POLLAR_FEE_PAYERS.has(feePayer);
 
 export const REPOSITORY_URL = 'https://github.com/joaomarafiotti/meshproof';

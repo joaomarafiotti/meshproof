@@ -11,9 +11,9 @@ Built solo for the Dev3pack Global Hackathon 2026. **Everything runs on Solana D
 | | |
 |---|---|
 | ![Registered file](docs/screenshots/01-registered-file.png) | ![Re-exported copy](docs/screenshots/02-re-exported-copy.png) |
-| **Registered file → Exact file.** The hashes are identical | **Re-exported copy → Matching geometry.** Every byte changed, the shape did not |
+| **Registered file → Exact file.** The hashes are identical | **Re-exported copy → Matching geometry.** Every byte changed, the shape did not, so the design's license still applies |
 | ![Look-alike](docs/screenshots/03-look-alike.png) | ![No license](docs/screenshots/04-no-license.png) |
-| **Look-alike → No match.** One hole moved 0.5 mm: no license exists for it | **No license for this wallet.** The commercial license and its price |
+| **Look-alike → No match.** One hole moved 0.5 mm: a different fingerprint, no license | **No license for this wallet.** The commercial license, its price and the payment through Pollar |
 | ![Active license](docs/screenshots/05-active-license.png) | ![Public receipt](docs/screenshots/06-public-receipt.png) |
 | **Active commercial license**, paid in test USDC through Pollar | **Public receipt**, read from the program with no wallet |
 
@@ -82,7 +82,7 @@ The same flow through the product interface (demo offer `mp01-bracket-v1`, 2 tes
 | Payment through Pollar | [`9tkV32MW…Jb9kH`](https://explorer.solana.com/tx/9tkV32MWhxFkqbkghqNz1nJdWR1WZ8abzUzSHDDXJPvucqq1qHy5nkd5a1gfFcHMuaioUyPncUK1o52qrDJb9kH?cluster=devnet) |
 | Settle and activate | [`3RU2mr3D…vSkMSs2`](https://explorer.solana.com/tx/3RU2mr3D4wCPa85ZBzTzwNQWk1cuWxdtH7fXSAYzSieWZsrjbkWYBwpYTDnqF19JEXwvGpfBEKCmmD28WvSkMSs2?cluster=devnet) |
 
-In both payment transactions the fee payer is the same Pollar wallet, and the credit lands in the order's own deposit account. A receipt labels a deposit "paid through Pollar" only when its fee was paid by that wallet; any other deposit is shown as a plain deposit. The test USDC came from Circle's faucet, not from a Pollar ramp.
+In both payment transactions the fee payer is the same Pollar wallet, and the credit lands in the order's own deposit account. A receipt labels a deposit "paid through Pollar" only when its fee was paid by that wallet; any other deposit is shown as a plain deposit. The license card applies the same check before it shows "USDC payment via Pollar". The test USDC came from Circle's faucet, not from a Pollar ramp.
 
 ## The program
 

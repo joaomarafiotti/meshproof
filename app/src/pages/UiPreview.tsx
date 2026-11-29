@@ -55,6 +55,8 @@ const base: LicenseCardViewProps = {
   snapshot: snapshot({}),
   progress: null,
   notice: null,
+  pollarPayment: null,
+  fresh: false,
   signIn: { configured: true, status: 'ready', walletsDetected: 1, signedIn: true, onSignIn: () => undefined, onSignOut: () => undefined },
   lookup: { value: '', valid: false, onChange: () => undefined },
   onBuy: () => undefined,
@@ -92,7 +94,14 @@ const STATES: { title: string; props: Partial<LicenseCardViewProps> }[] = [
       progress: { step: 'settle', message: 'Approve the activation in your wallet…' },
     },
   },
-  { title: 'Active license (paid)', props: { snapshot: snapshot({ license: license('active', 'paid'), deposit: 0n, holderUsdc: 15_000_000n }) } },
+  {
+    title: 'Active license (paid, just purchased)',
+    props: { snapshot: snapshot({ license: license('active', 'paid'), deposit: 0n, holderUsdc: 15_000_000n }), pollarPayment: true, fresh: true },
+  },
+  {
+    title: 'Active license (paid, payment route not through Pollar)',
+    props: { snapshot: snapshot({ license: license('active', 'paid'), deposit: 0n }), pollarPayment: false },
+  },
   {
     title: 'Resumed: partial deposit',
     props: { snapshot: snapshot({ license: license('pending'), deposit: 500_000n }) },

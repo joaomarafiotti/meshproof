@@ -2,6 +2,7 @@
 //   file hash  +  geometry fingerprint  =  result
 // A re-exported copy changes the first and keeps the second. That difference
 // is what MeshProof adds over a plain hash check.
+import type { ReactNode } from 'react';
 import type { OfferAccount } from '../chain/meshproof.ts';
 import { shortHash } from '../format.ts';
 import type { StlFingerprint } from '../geometry/fingerprint.ts';
@@ -99,7 +100,8 @@ export function ProofStrip({ status, fingerprint, reference, kind, candidateCoun
         : { tone: 'info', icon: 'equal', word: 'Matched' }
       : { tone: 'bad', icon: 'cross', word: 'Not registered' };
 
-  const result: { tone: Tone; icon: IconName; title: string; text: string } = !fingerprint
+  const design = <span className="nowrap">{designName ?? 'the registered design'}</span>;
+  const result: { tone: Tone; icon: IconName; title: string; text: ReactNode } = !fingerprint
     ? { tone: 'neutral', icon: 'minus', title: 'Waiting for a file', text: 'Both values are computed on this device.' }
     : status === 'loading' || status === 'idle'
       ? { tone: 'neutral', icon: 'pending', title: 'Comparing…', text: 'Reading registrations from Solana Devnet.' }
@@ -124,13 +126,17 @@ export function ProofStrip({ status, fingerprint, reference, kind, candidateCoun
                   tone: 'good',
                   icon: 'check',
                   title: 'Exact registered file',
-                  text: `${designName ?? 'A registered design'}: byte for byte the file the designer registered.`,
+                  text: <>Byte for byte the file the designer registered for {design}.</>,
                 }
               : {
                   tone: 'info',
                   icon: 'approx',
                   title: 'Same registered geometry',
-                  text: `${designName ?? 'A registered design'}. ${note ?? 'A different file with the same shape.'}`,
+                  text: (
+                    <>
+                      {note ?? 'A different file with the same shape.'} It is still {design}, so its license applies.
+                    </>
+                  ),
                 };
 
   return (

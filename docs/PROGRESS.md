@@ -17,6 +17,46 @@ Registro vivo do estado do projeto. Só entram aqui resultados **observados**
 | G1 — impressão geométrica | **PASS** (em Node; falta repetir no navegador/URL pública) | 32 testes; original, variantes e controle quase igual com hashes reais abaixo |
 | Pollar / compra | **PASS** (caminho A) | `sendPayment` do SDK 0.12.0 financiou o pedido e o programa ativou a licença; ver seção Pollar |
 
+## Polish final para a demo (28/11/2026, 22h20 BRT)
+
+Rodada só de frontend, pedida pelo João para clareza no vídeo. Estrutura visual
+preservada. Programa Rust, PDAs, `app/src/geometry/`, `chain/purchase.ts`,
+`chain/meshproof.ts`, `wallet/session.tsx`, oferta e termos on-chain: sem
+alteração (`git status` nesses caminhos vazio).
+
+O que mudou:
+
+- **Pollar visível na compra:** selo “Payment powered by Pollar” logo abaixo do
+  CTA (antes ficava no fim do card, abaixo da dobra); passo 2 do progresso virou
+  “Pay 2 USDC through Pollar”.
+- **Estado final:** “USDC payment via Pollar” entrou no bloco de fatos, e só
+  aparece quando o depósito foi visto com taxa paga pela carteira da Pollar
+  (mesma evidência do comprovante; novo `chain/usePollarPayment.ts`, somente
+  leitura) ou quando o pagamento foi enviado pelo SDK nesta sessão.
+- **Matching geometry:** “A different file with the same registered shape, so
+  the design’s license still applies.”; a faixa de resultado repete a conclusão.
+- **Legibilidade:** tamanhos de texto secundário aumentados em 0,5–1 px nos
+  pontos lidos durante a demo; card FILE em uma linha com “Analyzed locally in
+  your browser · never uploaded”.
+- **Rodapé:** removido “not legal advice”; mantida a frase sobre autoria.
+- **Sucesso:** anel verde único no card e convite discreto no CTA “Open public
+  receipt” quando a compra termina nesta sessão.
+- **Comprovante:** certificado mais compacto, “Paid through Pollar” na célula
+  Payment, linha do tempo inteira visível em 1440×800.
+
+Verificado nesta rodada: `npm test` 40 de 40, `npm run typecheck` sem erros,
+`npm run build` com sucesso, `cargo test` 18 de 18. Seis capturas novas em
+`docs/screenshots/` (1440×800, app contra a Devnet, sem erros de console).
+
+**Não verificado:** login, compra, modal da Pollar, animação de sucesso e o
+progresso em três passos com carteira real. Esses estados foram vistos apenas em
+`#/ui-preview`, com dados de exemplo.
+
+**Decisão do João (28/11, ~22h30):** rodada aprovada sem repetir a compra com
+uma segunda carteira. Risco residual aceito: o fluxo completo foi validado antes
+na Devnet e o código da compra não mudou; os estados visuais novos durante a
+compra seguem sem teste com carteira real.
+
 ## MVP validado manualmente e polish de UI/UX (28/11/2026, 20h35 BRT)
 
 ### Fluxo final validado pelo João (interface da rodada 1)
@@ -478,3 +518,5 @@ Terminais abertos antes da instalação precisam ser reabertos.
 | 28/11 19h51 | Commit `1e66c1f` e push | Auditoria limpa (4 commits, 91 arquivos); `main` sincronizado |
 | 28/11 ~20h01 | Compra manual do João pela interface do MVP (oferta `mp01-bracket-v1`) | Três transações finalizadas; licença `7yzA62…mzPJj` Active/Paid |
 | 28/11 20h09–20h35 | Polish de UI/UX (frontend) | Testes, typecheck e build passam; compra na interface nova aguarda validação manual |
+| 28/11 20h34 | Commit `07267b4` e push | Auditoria limpa; `main` sincronizado |
+| 28/11 22h03–22h20 | Polish final para a demo (frontend) | Testes, typecheck, build e `cargo test` passam; aprovado pelo João sem nova compra manual (risco residual aceito) |
