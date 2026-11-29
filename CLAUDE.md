@@ -109,7 +109,8 @@ node scripts/d1-read-offer.mjs <oferta> [assinatura]   # leitura independente po
 ```
 
 - Keypair de desenvolvimento: `~/.config/solana/meshproof-devnet-keypair.json` (fora do repo).
-- Deploy do site: todo push em `main` roda `.github/workflows/pages.yml` (testes, typecheck, build, GitHub Pages em `https://joaomarafiotti.github.io/meshproof/`). A chave publicável da Pollar vem do secret `VITE_POLLAR_PUBLISHABLE_KEY`; sem ele o workflow verifica o build e não publica. Sem `gh`: acompanhar execuções pela API pública (`api.github.com/repos/joaomarafiotti/meshproof/actions/runs`).
+- Site público: https://joaomarafiotti.github.io/meshproof/ (origem liberada na Pollar: `https://joaomarafiotti.github.io`). Todo push em `main` roda `.github/workflows/pages.yml` (testes, typecheck, build, GitHub Pages). A chave publicável da Pollar vem do secret `VITE_POLLAR_PUBLISHABLE_KEY`; sem ele o workflow verifica o build e não publica. Sem `gh`: acompanhar execuções pela API pública (`api.github.com/repos/joaomarafiotti/meshproof/actions/runs`).
+- O RPC público da Devnet limita por IP: ao validar o site, rodar no máximo duas sessões headless por vez (em rajada ele responde `429`).
 - `solana airdrop` não funciona: o faucet por RPC da Devnet está fechado. SOL de teste só por https://faucet.solana.com, ação do João.
 - O algoritmo `meshproof-geometry-v1` é versionado: qualquer mudança de convenção exige novo identificador e novos vetores.
 

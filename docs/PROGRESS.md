@@ -6,7 +6,7 @@ Registro vivo do estado do projeto. Só entram aqui resultados **observados**
 - **Prazo:** 29/11/2026 04h00 BRT (07h00 UTC) · meta interna 03h00 BRT
 - **Modalidade de release:** caminho A provado; decisão final na revisão com o João
 - **Program ID (Devnet, implantado):** `H8A2WFQTKEtX3oEd8FzctaVzAH9kSUDVfpHBy5cf2uhW`
-- **URL pública:** ainda não publicada (alvo: `https://joaomarafiotti.github.io/meshproof/`, aguarda duas configurações do João no GitHub)
+- **URL pública:** https://joaomarafiotti.github.io/meshproof/ (GitHub Pages; no ar desde 28/11/2026 23h24 BRT)
 - **Repositório público:** https://github.com/joaomarafiotti/meshproof
 
 ## Estado atual (28/11/2026, 20h35 BRT)
@@ -14,15 +14,17 @@ Registro vivo do estado do projeto. Só entram aqui resultados **observados**
 | Prova | Estado | Resumo |
 |---|---|---|
 | D1 — Rust/Devnet | **PASS** | Programa implantado na Devnet, `register_offer` finalizada, conta lida por dois clientes independentes |
-| G1 — impressão geométrica | **PASS** (em Node; falta repetir no navegador/URL pública) | 32 testes; original, variantes e controle quase igual com hashes reais abaixo |
+| G1 — impressão geométrica | **PASS** (Node, navegador local e URL pública) | 32 testes; original, variantes e controle quase igual com hashes reais abaixo |
 | Pollar / compra | **PASS** (caminho A) | `sendPayment` do SDK 0.12.0 financiou o pedido e o programa ativou a licença; ver seção Pollar |
 
-## Deploy público — preparado, ainda não publicado (28/11/2026, 22h39 BRT)
+## Deploy público — publicado e validado (28/11/2026, 23h34 BRT)
 
-**Hospedagem escolhida:** GitHub Pages, publicado por GitHub Actions a partir do
-próprio repositório público. Motivos: HTTPS, URL estável, nenhum serviço ou
-conta nova, nenhuma instalação. O build usa `base: './'` e rotas por hash, então
-funciona em subcaminho.
+**URL:** https://joaomarafiotti.github.io/meshproof/
+
+**Hospedagem:** GitHub Pages, publicado por GitHub Actions a partir do próprio
+repositório público (`.github/workflows/pages.yml`). HTTPS, URL estável, nenhum
+serviço ou conta nova, nenhuma instalação. O build usa `base: './'` e rotas por
+hash, então funciona no subcaminho `/meshproof/`.
 
 **Chave publicável da Pollar:** entra no build por um *secret* do repositório
 (`VITE_POLLAR_PUBLISHABLE_KEY`), nunca pelo Git. Ela é pública por definição e
@@ -30,23 +32,51 @@ fica dentro do JavaScript publicado; a lista de origens da Pollar é o controle.
 O workflow só aceita chave de Test mode (`pub_testnet_…`) e não publica nada se
 a chave faltar.
 
-Observado:
+**Feito pelo João (informado em 28/11, ~23h28):** Pages com fonte “GitHub
+Actions”, secret criado, workflow executado manualmente e origem
+`https://joaomarafiotti.github.io` adicionada às Allowed origins da Pollar.
+
+Preparação e publicação, observadas:
 
 | Ação | Resultado |
 |---|---|
-| Build em clone limpo do commit `a64d82b` (`npm ci`, testes, typecheck, build com a chave) | 40 de 40; build com 10 arquivos, 2,14 MB; a chave aparece em 1 arquivo JS, como esperado |
-| Build servido localmente sob `/meshproof/` (simulando o Pages), Chrome headless | Três exemplos, licença existente (“USDC payment via Pollar”) e comprovante leram a Devnet; sem erros de página |
-| Push de `6485567` (workflow) | Execução `46211874798` no GitHub: `build` com sucesso (instalação, testes, typecheck, build); `deploy` pulado porque o secret não existe |
-| `https://joaomarafiotti.github.io/meshproof/` | 404: Pages ainda não habilitado (`has_pages: false`) |
+| Build em clone limpo do commit `a64d82b` (`npm ci`, testes, typecheck, build com a chave) | 40 de 40; 10 arquivos, 2,14 MB |
+| Build servido localmente sob `/meshproof/`, Chrome headless | Exemplos, licença existente e comprovante leram a Devnet; sem erros de página |
+| Push de `6485567` (workflow) | Execução `46211874798`: `build` com sucesso; `deploy` pulado porque o secret ainda não existia |
+| Execução `46215612848` (`workflow_dispatch`, commit `a9e099d`, 02h24 UTC) | `build` e `deploy` com sucesso |
 
-**Pendente do João (não tenho `gh` nem credencial de API):**
+Validação da URL pública (28/11, 23h30–23h34 BRT; Chrome headless com perfil
+temporário, sem extensão de carteira; todas as respostas de rede registradas):
 
-1. GitHub → Settings → Pages → Source: “GitHub Actions”.
-2. GitHub → Settings → Secrets and variables → Actions → secret `VITE_POLLAR_PUBLISHABLE_KEY`.
-3. Actions → “Deploy web app to GitHub Pages” → Run workflow.
-4. Pollar → Developers → Websites → Allowed origins: `https://joaomarafiotti.github.io`.
+| Verificação | Resultado observado |
+|---|---|
+| Carregamento | `200` em HTTPS com HSTS; `/meshproof` redireciona para `/meshproof/`; HTML, JS (1,63 MB), CSS, worker, STL e termos com `200` |
+| Texto da licença servido | SHA-256 `df16a845…85ba`, igual ao hash fixado na oferta; a interface mostra “text matches the on-chain hash” |
+| Chave no bundle público | 1 chave, igual à de `app/.env.local`, prefixo `pub_testnet_`; nenhuma chave secreta nem de mainnet |
+| Registered file | “Exact file”; Identical + Identical = Exact registered file; MP-01 mounting bracket |
+| Re-exported copy | “Matching geometry”; Changed + Matched = Same registered geometry |
+| Look-alike | “No match”; Not registered + Not registered = No registered design; “No license available” |
+| Upload de STL local (`bracket-reordered.stl`, `bracket-original-ascii.stl`, `bracket-remeshed.stl`) | Matching geometry, Matching geometry e No match, como previsto em `fixtures/README.md` |
+| Licença existente (`?wallet=AnSs…ep5i`) | “Active license”; Paid 2 USDC, USDC payment via Pollar, Settled to designer, Verified on Solana |
+| Comprovante público da mesma licença | “Active commercial license”; seis campos; linha do tempo com Order opened, USDC paid through Pollar, Designer paid + license activated; três links do Explorer com `?cluster=devnet` |
+| Comprovante de carteira sem licença (`3tbq…PB5f`) | “No license for this wallet”; linha do tempo vazia |
+| Pollar na origem pública | `sdk.api.pollar.xyz` respondeu `200` (e `204` no preflight); botão “Sign in” habilitado; o diálogo da Pollar abriu (“Log in or sign up”, e-mail e Google, “Protected by Pollar v0.12.0”) |
+| Console | Nenhum erro, aviso ou requisição falha nas páginas acima, uma por vez |
 
-Só depois disso a URL pública pode ser validada e escrita no README.
+Limites desta validação:
+
+- **Nenhuma compra foi feita na origem pública** (decisão do João). O que foi
+  observado é o SDK aceitando a origem e o diálogo de login abrindo, não um
+  login concluído nem um pagamento.
+- O navegador de teste não tem extensão de carteira, então a opção de carteira
+  Solana no diálogo não pôde ser vista ali.
+- **RPC público da Devnet com limite por IP:** ao rodar três sessões em paralelo
+  logo depois de outras sete, uma delas recebeu `429` em `api.devnet.solana.com`
+  e ficou em “Comparing…” com novas tentativas automáticas. Repetida sozinha,
+  passou. É risco real para quem clicar rápido demais ou dividir IP.
+- Login por e-mail ou Google abre sessão sem carteira própria; o app só compra
+  com carteira externa. Um jurado sem extensão de carteira consegue verificar e
+  abrir comprovantes, mas não comprar.
 
 ### Requisitos do hackathon lidos no FAQ público (28/11/2026)
 
@@ -56,7 +86,7 @@ Fonte: `https://hack.dev3pack.xyz/faq`, lido com navegador headless.
   contrato, hub, descrição); imagens; links e vídeo (vídeo, repositório, link
   ao vivo); equipe; revisão.
 - Vídeo com menos de 3 minutos, estrito; demo real; link público.
-- Código aberto obrigatório. **O repositório ainda não tem arquivo `LICENSE`.**
+- Código aberto obrigatório. Licença MIT adicionada em 28/11 (pedido do João).
 - Devnet é aceita. Solo é permitido. Ferramentas de IA são permitidas.
 - Código pré-existente deve ser declarado no README (feito).
 - Sinais de julgamento: elegibilidade, clareza de produto, impacto real,
@@ -521,15 +551,15 @@ Terminais abertos antes da instalação precisam ser reabertos.
 | ID | Exercício | Estado | Evidência |
 |---|---|---|---|
 | D1 | Programa implantado e instrução executada | **Concluído** (28/11 17h56) | Ver seção D1 |
-| G1 | Arquivo exato, variantes e controle quase igual | Parcial: passa em Node e no navegador local; falta URL pública | Ver seções G1 e MVP |
+| G1 | Arquivo exato, variantes e controle quase igual | **Concluído** (28/11 23h34): testes, fixtures e resultado repetido na URL pública, incluindo upload local | Ver seções G1 e Deploy público |
 | G2 | Arquivo inválido, pesado e registros concorrentes | Parcial: erros de entrada testados; dois emissores testados em LiteSVM; falta a interface | — |
 | L1 | Emissão manual | Parcial: `grant_manual` implantado e testado em LiteSVM; falta Devnet e recibo | — |
-| P1 | Pagamento real no caminho escolhido | Parcial: provado em `localhost`; falta a origem HTTPS pública | Ver seção Pollar |
+| P1 | Pagamento real no caminho escolhido | Concluído em `localhost` (duas compras reais). Origem pública liberada e SDK respondendo; **nenhuma compra feita na origem pública** | Ver seções Pollar e Deploy público |
 | P2 | Transação rejeitada ou saldo insuficiente | Parcial: LiteSVM; falta na interface | — |
 | P3 | Repetição e concorrência | Parcial: LiteSVM; falta na Devnet | — |
 | S1 | Contas trocadas ou não autorizadas | Coberto em LiteSVM (18 testes); nada na Devnet | — |
-| U1 | Entrada pública, retorno e falha de rede | Parcial: verificador e recibo sem carteira em navegador limpo local; falta URL pública e teste de compra | Ver seção MVP |
-| R1 | Release reproduzível | Parcial: repo público, lockfiles, README, CI no GitHub; faltam URL, vídeo e `LICENSE` | — |
+| U1 | Entrada pública, retorno e falha de rede | Parcial: na URL pública, verificador, upload local e recibo sem carteira em navegador limpo; recusa da carteira, timeout e retomada não exercitados com carteira | Ver seção Deploy público |
+| R1 | Release reproduzível | Parcial: repo público, lockfiles, README, CI, URL e licença MIT; **falta o vídeo** | — |
 
 ## Bloqueios e riscos conhecidos
 
@@ -539,8 +569,8 @@ Terminais abertos antes da instalação precisam ser reabertos.
 - Pollar: a origem HTTPS pública precisa ser liberada no dashboard pelo João antes do teste final.
 - O titular precisa de SOL de Devnet para abrir o pedido e liquidar; a Pollar só patrocina o pagamento.
 - Carteira de navegador com duas contas (designer e gráfica) depende do João.
-- Publicação: GitHub Pages por Actions; sem `gh`, habilitar Pages e criar o secret dependem do João.
-- Sem arquivo `LICENSE`: o FAQ do evento exige código aberto; a escolha da licença é do João.
+- RPC público da Devnet limita por IP (`429` observado em rajada); o app tenta de novo e, se falhar, mostra erro com nova tentativa.
+- Jurado sem extensão de carteira Solana não consegue comprar (login por e-mail/Google não dá carteira própria).
 - Requisitos do prêmio da Pollar não lidos (dashboard com login); conferir antes de enviar.
 
 ## Registro
@@ -580,3 +610,6 @@ Terminais abertos antes da instalação precisam ser reabertos.
 | 28/11 22h33 | Commit `a64d82b` e push | Auditoria limpa (7 commits, 135 blobs, 0 ocorrências de chave); `main` sincronizado |
 | 28/11 22h35 | Commit `6485567` (workflow do Pages) e push | Execução `46211874798`: build verde, deploy pulado (sem secret) |
 | 28/11 22h39 | Revisão para o hackathon | Estado on-chain e links do README conferidos; README ampliado; pendências listadas acima |
+| 28/11 23h24 | Deploy no GitHub Pages (execução `46215612848`, disparada pelo João) | `build` e `deploy` com sucesso; URL pública no ar |
+| 28/11 23h30–23h34 | Validação da URL pública e da origem na Pollar | Exemplos, upload local, licença existente, comprovante e diálogo da Pollar OK; sem compra; um `429` do RPC em rajada |
+| 28/11 23h34 | README com URL pública e links de teste; licença MIT | — |

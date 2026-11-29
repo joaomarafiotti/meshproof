@@ -6,6 +6,8 @@ A print shop receives an STL outside the designer's own platform. Before printin
 
 MeshProof answers both from on-chain data. A designer registers an immutable offer on Solana. The shop identifies the file in the browser, buys the license with test USDC through Pollar, and gets a public receipt anyone can check without a wallet.
 
+**Live demo: [joaomarafiotti.github.io/meshproof](https://joaomarafiotti.github.io/meshproof/)** (no wallet needed to verify a file or open a receipt)
+
 Built solo for the Dev3pack Global Hackathon 2026. **Everything runs on Solana Devnet with test assets.**
 
 | | |
@@ -25,9 +27,24 @@ Screenshots are taken from the running app against Solana Devnet. The wallet sho
 |---|---|
 | Program (Solana Devnet) | [`H8A2WFQTKEtX3oEd8FzctaVzAH9kSUDVfpHBy5cf2uhW`](https://explorer.solana.com/address/H8A2WFQTKEtX3oEd8FzctaVzAH9kSUDVfpHBy5cf2uhW?cluster=devnet) |
 | Demo offer | `mp01-bracket-v1`, 2 test USDC: [`43foaFjb82dWCtfL8PxBr8c5VZLfTVJDevB5daBbvCDi`](https://explorer.solana.com/address/43foaFjb82dWCtfL8PxBr8c5VZLfTVJDevB5daBbvCDi?cluster=devnet) |
-| A real license to inspect | Holder [`AnSsFEfQ…WLgVep5i`](https://explorer.solana.com/address/AnSsFEfQJqCMZAbLyJYPnQ2NW84EgXz4FesaWLgVep5i?cluster=devnet), license account [`7yzA62ik…q8mzPJj`](https://explorer.solana.com/address/7yzA62ikgcY5XG71bzkuvVwsVdAzZEAuT3nJyq8mzPJj?cluster=devnet): active, paid 2 test USDC through Pollar |
-| Public URL | Not published yet |
+| A real license to inspect | Holder [`AnSsFEfQ…WLgVep5i`](https://explorer.solana.com/address/AnSsFEfQJqCMZAbLyJYPnQ2NW84EgXz4FesaWLgVep5i?cluster=devnet), license account [`7yzA62ik…q8mzPJj`](https://explorer.solana.com/address/7yzA62ikgcY5XG71bzkuvVwsVdAzZEAuT3nJyq8mzPJj?cluster=devnet): active, paid 2 test USDC through Pollar. [Open its public receipt](https://joaomarafiotti.github.io/meshproof/#/license/43foaFjb82dWCtfL8PxBr8c5VZLfTVJDevB5daBbvCDi/AnSsFEfQJqCMZAbLyJYPnQ2NW84EgXz4FesaWLgVep5i) |
+| Live demo | [https://joaomarafiotti.github.io/meshproof/](https://joaomarafiotti.github.io/meshproof/) (GitHub Pages, HTTPS) |
 | Demo video | Not recorded yet |
+
+## Try it
+
+No wallet is needed for any of these. Each link opens the live app, which reads Solana Devnet.
+
+| Open | What you should see |
+|---|---|
+| [Registered file](https://joaomarafiotti.github.io/meshproof/?sample=original) | **Exact file**: file hash and geometry fingerprint identical |
+| [Re-exported copy](https://joaomarafiotti.github.io/meshproof/?sample=transformed) | **Matching geometry**: file hash changed, fingerprint matched |
+| [Look-alike](https://joaomarafiotti.github.io/meshproof/?sample=look-alike) | **No match**: one mounting hole moved 0.5 mm |
+| [Public receipt of a real purchase](https://joaomarafiotti.github.io/meshproof/#/license/43foaFjb82dWCtfL8PxBr8c5VZLfTVJDevB5daBbvCDi/AnSsFEfQJqCMZAbLyJYPnQ2NW84EgXz4FesaWLgVep5i) | **Active commercial license**, with its three transactions on Solana Explorer |
+
+You can also drop your own STL: it is fingerprinted in the browser and never uploaded.
+
+To buy the license yourself you need a Solana wallet extension set to Devnet, a little Devnet SOL ([faucet.solana.com](https://faucet.solana.com)) and 2 test USDC ([faucet.circle.com](https://faucet.circle.com)); then sign in with that wallet in the Pollar dialog. The purchase uses your own wallet: a session opened with email or Google has no wallet of yours and cannot buy in this demo.
 
 ## How it works
 
@@ -132,6 +149,8 @@ anchor build                        # compiles the program
 cargo test                          # 18 program tests on LiteSVM (need `anchor build` first)
 ```
 
+**Deployment.** Every push to `main` is tested, built and published to GitHub Pages by [`.github/workflows/pages.yml`](.github/workflows/pages.yml). The Pollar publishable key comes from a repository secret, so it is not in the Git history; the workflow accepts only a Test mode key and publishes nothing when the key is missing.
+
 ## Example files
 
 Every STL in [`fixtures/`](fixtures/) is an original part created for this project by [`scripts/generate-fixtures.mjs`](scripts/generate-fixtures.mjs): a 100 × 40 × 5 mm mounting bracket with two different holes and a chamfered corner, plus variants. Their hashes and fingerprints are in [`fixtures/vectors.json`](fixtures/vectors.json) and checked by the tests. The license text is [`app/public/terms/meshproof-print-license-v1.txt`](app/public/terms/meshproof-print-license-v1.txt); its SHA-256 is fixed in the demo offer and re-checked by the app.
@@ -145,6 +164,7 @@ Every STL in [`fixtures/`](fixtures/) is an original part created for this proje
 - **Input limits.** Up to 8 MiB and 50,000 triangles per file.
 - **Fees.** Pollar pays the network fee of the payment. Opening the order and activating are paid by the holder in Devnet SOL.
 - **Catalogue.** Two engineering test offers made by this project's own wallet while proving the deployment are left out of file identification; they remain on-chain.
+- **Public RPC.** The app reads `api.devnet.solana.com`, which rate-limits each IP address. A refused read is retried automatically; if it still fails, the page says so and offers to try again, and nothing is shown as confirmed in the meantime.
 - **Devnet only.** Assets have no monetary value. A settled payment is not refundable through the program.
 
 ## Built during the hackathon
@@ -165,3 +185,7 @@ scripts/              Fixture generator, offer registration, Devnet checks, scre
 docs/                 Specification (Portuguese), progress log with evidence, screenshots
 .github/workflows/    Tests, build and GitHub Pages deployment
 ```
+
+## License
+
+Code and example files: [MIT](LICENSE). The text in [`app/public/terms/`](app/public/terms/) is the demonstration print license that the on-chain offer refers to; it is not the license of this repository.
